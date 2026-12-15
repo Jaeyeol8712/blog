@@ -40,6 +40,7 @@ CTA_TEXT = "제품 자세히 알아보기 >>"
 CATEGORIES = [
     ("electronics", "전자제품", "세탁기·건조기·TV·청소기 등 전자제품 추천 글 모음"),
     ("living", "생활용품", "주방·욕실·수납 등 생활용품 추천 글 모음"),
+    ("health", "건강", "영양제·건강관리용품 추천 글 모음 (의약품·의료 조언이 아닌 제품 정보)"),
 ]
 CAT_NAME = {k: n for k, n, _ in CATEGORIES}
 CAT_DESC = {k: d for k, _, d in CATEGORIES}
@@ -182,7 +183,8 @@ def block(b, p):
             for r in b["rows"])
         cap = f"<caption>{e(b['caption'])}</caption>" if b.get("caption") else ""
         note = f"<p class='tbl-note'>{e(b['note'])}</p>" if b.get("note") else ""
-        return f"<div class='tbl' tabindex='0'><table>{cap}<thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div>{note}"
+        wide = " wide" if len(b["head"]) >= 5 else ""
+        return f"<div class='tbl{wide}' tabindex='0'><table>{cap}<thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div>{note}"
     if t == "checklist":
         items = "".join(f"<li><b>{e(a)}</b><span>{e(d)}</span></li>" for a, d in b["items"])
         ttl = b.get("title", "사기 전에 확인할 점")

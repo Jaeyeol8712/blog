@@ -234,3 +234,6 @@ h3.sub{scroll-margin-top:16px}
 .why li p{margin:0!important;font-size:15px!important;line-height:1.7!important;color:#c9d3e0!important}
 @media(max-width:520px){.why{margin:40px -18px;border-radius:0;padding:26px 18px 10px}.why-title{font-size:21px}}
 .why>*{position:relative;z-index:1}
+.tbl table{min-width:0}
+.tbl.wide table{min-width:520px}
+.tbl td{word-break:keep-all}
