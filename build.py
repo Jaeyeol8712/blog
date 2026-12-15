@@ -82,7 +82,7 @@ def cta(p):
         "<div class='cta'>"
         f"<div class='cta-bar'>{e(p['product'])}</div>"
         f"<a class='cta-link' href='{e(p['link'])}' target='_blank' rel='sponsored nofollow noopener'>"
-        f"{e(p.get('cta_text', CTA_TEXT))} <span>{e(p['link'])}</span></a>"
+        f"<strong>{e(p.get('cta_text', CTA_TEXT))}</strong> <span>{e(p['link'])}</span></a>"
         "</div>"
     )
 
@@ -94,7 +94,8 @@ def card(p):
         f"<a class='pcard' href='{e(p['link'])}' target='_blank' rel='sponsored nofollow noopener'>"
         f"<div class='pcard-img'>{img}</div>"
         f"<div class='pcard-body'><b>{e(p['product'])}</b>"
-        f"<span>{e(p.get('seller', ''))}</span><em>naver.me</em></div></a>"
+        f"<span>{e(p.get('seller', ''))}</span><em>naver.me</em></div>"
+        f"<span class='pcard-btn'>판매 페이지에서 확인하기 ›</span></a>"
     )
 
 
@@ -159,7 +160,7 @@ def toc_html(body):
 def block(b, p):
     if isinstance(b, str):
         if b == "{cta}":
-            return cta(p) + card(p)
+            return f"<div class='cta-box'>{cta(p)}{card(p)}</div>"
         if b == "{specs}":
             return specs_html(p)
         if b == "{photo}":
