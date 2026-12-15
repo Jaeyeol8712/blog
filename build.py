@@ -32,8 +32,8 @@ AUTHOR = SITE_NAME
 
 # ── 검색엔진 인증 (값을 넣으면 모든 페이지 <head>에 자동으로 들어가요) ──
 VERIFY_META = {
-    "google-site-verification": "",   # 구글 서치 콘솔 (HTML 태그 방식의 content 값)
-    "naver-site-verification": "",    # 네이버 서치어드바이저
+    "google-site-verification": "onPcEktOp_UnAd_6qPr1bL0SA_xTHogwtFb2EERl6qw",   # 구글 서치 콘솔 (HTML 태그 방식의 content 값)
+    "naver-site-verification": "b8d56fe5162ce001fb7c6bb2469db453c1dbbe9c",    # 네이버 서치어드바이저
     "msvalidate.01": "",              # 빙 웹마스터 도구
 }
 # 다음 웹마스터 도구: robots.txt에 넣는 인증 문자열 전체 (예: "#DaumWebMasterTool:abcd...:xyz")
