@@ -15,6 +15,12 @@ POSTS = ROOT / "posts"
 SITE_NAME = "쇼핑 추천 노트"
 DISCLOSURE = "이 포스팅은 네이버 쇼핑 커넥트 활동의 일환으로, 판매 발생 시 수수료를 제공받습니다."
 CTA_TEXT = "제품 자세히 알아보기 >>"
+# 카테고리: (글 JSON의 category 값, 화면 이름). 늘릴 때는 여기에 한 줄 추가.
+CATEGORIES = [
+    ("electronics", "전자제품"),
+    ("living", "생활용품"),
+]
+CAT_NAME = dict(CATEGORIES)
 
 e = html.escape
 
@@ -88,22 +94,32 @@ def block(b, p):
     raise ValueError(f"모르는 블록: {t}")
 
 
-def page(title, desc, body, depth=0):
+def nav(up, current=None):
+    links = [("index.html", "전체", None)] + [(f"category/{k}.html", n, k) for k, n in CATEGORIES]
+    return "<nav class='cats'>" + "".join(
+        f"<a href='{up}{href}'" + (" class='on'" if key == current else "") + f">{e(name)}</a>"
+        for href, name, key in links
+    ) + "</nav>"
+
+
+def page(title, desc, body, depth=0, current="__none__"):
     up = "../" * depth
     return f"""<!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}">
 <link rel="stylesheet" href="{up}style.css"></head>
-<body><header class="top"><a href="{up}index.html">{SITE_NAME}</a></header>
+<body><header class="top"><a class="logo" href="{up}index.html">{SITE_NAME}</a>{nav(up, current)}</header>
 <main>{body}</main>
 <footer class="foot">© {SITE_NAME}</footer></body></html>"""
 
 
 def post_html(p):
     body = "".join(block(b, p) for b in p["body"])
+    cat = p["category"]
     art = (
         "<article class='post'>"
+        f"<a class='cat-label' href='../category/{e(cat)}.html'>{e(CAT_NAME[cat])}</a>"
         f"<h1 class='title'>{e(p['title'])}</h1>"
         f"<div class='meta'>{e(p['date'])}</div>"
         f"<div class='notice'>“{DISCLOSURE}”</div>"
@@ -112,30 +128,40 @@ def post_html(p):
         f"<div class='notice end'>{DISCLOSURE}</div>"
         "</article>"
     )
-    return page(p["title"], p.get("desc", ""), art, depth=1)
+    return page(p["title"], p.get("desc", ""), art, depth=1, current=cat)
+
+
+def list_html(posts, up):
+    if not posts:
+        return "<p class='empty'>아직 글이 없어요.</p>"
+    items = "".join(
+        f"<li><a href='{up}posts/{e(p['slug'])}.html'>"
+        + (f"<img src='{up}{e(p['image'][3:] if p['image'].startswith('../') else p['image'])}' alt='' loading='lazy'>" if p.get("image") else "")
+        + f"<div><em>{e(CAT_NAME[p['category']])}</em><b>{e(p['title'])}</b><span>{e(p['date'])}</span></div></a></li>"
+        for p in posts
+    )
+    return f"<ul class='list'>{items}</ul>"
 
 
 def index_html(posts):
-    if posts:
-        items = "".join(
-            f"<li><a href='posts/{e(p['slug'])}.html'>"
-            + (f"<img src='{e(p['image'][3:] if p['image'].startswith('../') else p['image'])}' alt='' loading='lazy'>" if p.get("image") else "")
-            + f"<div><b>{e(p['title'])}</b><span>{e(p['date'])}</span></div></a></li>"
-            for p in posts
-        )
-        body = f"<ul class='list'>{items}</ul>"
-    else:
-        body = "<p class='empty'>첫 글을 준비하고 있어요.</p>"
-    return page(SITE_NAME, "제품·여행 추천 글 모음", f"<h1 class='title'>{SITE_NAME}</h1>{body}")
+    return page(SITE_NAME, "전자제품·생활용품 추천 글 모음",
+                f"<h1 class='title'>전체 글</h1>{list_html(posts, '')}", current=None)
+
+
+def category_html(key, posts):
+    name = CAT_NAME[key]
+    return page(f"{name} 추천 | {SITE_NAME}", f"{name} 추천 글 모음",
+                f"<h1 class='title'>{e(name)}</h1>{list_html(posts, '../')}", depth=1, current=key)
 
 
 def main():
     preview = "--preview" in sys.argv
     out = ROOT / ("preview" if preview else "docs")
     if out.exists():
-        for sub in ("posts",):
+        for sub in ("posts", "category"):
             shutil.rmtree(out / sub, ignore_errors=True)
     (out / "posts").mkdir(parents=True, exist_ok=True)
+    (out / "category").mkdir(parents=True, exist_ok=True)
     shutil.copy(ROOT / "style.css", out / "style.css")
     if (ROOT / "assets").exists():
         shutil.copytree(ROOT / "assets", out / "assets", dirs_exist_ok=True)
@@ -146,11 +172,16 @@ def main():
         if f.name.startswith("_") and not preview:
             continue
         p = json.loads(f.read_text(encoding="utf-8"))
+        if p.get("category") not in CAT_NAME:
+            raise SystemExit(f"{f.name}: category는 {list(CAT_NAME)} 중 하나여야 해요")
         (out / "posts" / f"{p['slug']}.html").write_text(post_html(p), encoding="utf-8")
         posts.append(p)
     posts.sort(key=lambda p: p["date"], reverse=True)
     (out / "index.html").write_text(index_html(posts), encoding="utf-8")
-    print(f"{out.name}/ 에 글 {len(posts)}개 빌드")
+    for key, _ in CATEGORIES:
+        (out / "category" / f"{key}.html").write_text(
+            category_html(key, [p for p in posts if p["category"] == key]), encoding="utf-8")
+    print(f"{out.name}/ 에 글 {len(posts)}개, 카테고리 {len(CATEGORIES)}개 빌드")
 
 
 if __name__ == "__main__":
