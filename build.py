@@ -44,6 +44,7 @@ CATEGORIES = [
 CAT_NAME = {k: n for k, n, _ in CATEGORIES}
 CAT_DESC = {k: d for k, _, d in CATEGORIES}
 RECENT = 5  # 홈의 각 묶음에 보여 줄 최근 글 수
+ACTIVE = set()  # 글이 1개 이상 있는 카테고리만 화면에 보여 줌 (빌드 때 채움)
 RSS_COUNT = 30
 
 e = html.escape
@@ -147,7 +148,7 @@ def block(b, p):
 
 def nav(up, current=None):
     links = ([("index.html", "홈", "home")]
-             + [(f"category/{k}.html", n, k) for k, n, _ in CATEGORIES]
+             + [(f"category/{k}.html", n, k) for k, n, _ in CATEGORIES if k in ACTIVE]
              + [("all.html", "전체 글", "all")])
     return "<nav class='cats' aria-label='카테고리'>" + "".join(
         f"<a href='{up}{href}'" + (" class='on' aria-current='page'" if key == current else "") + f">{e(name)}</a>"
@@ -324,7 +325,7 @@ def magazine(posts):
 
 def profile(posts):
     counts = "".join(f"<li><a href='category/{k}.html'>{e(n)}</a> <b>{sum(p['category'] == k for p in posts)}</b> 개</li>"
-                     for k, n, _ in CATEGORIES)
+                     for k, n, _ in CATEGORIES if k in ACTIVE)
     return f"""<section class='side'>
 <div class='prof'><div class='avatar' aria-hidden='true'>🛍️</div>
 <b>{e(SITE_NAME)}</b><span>{e(SITE_DESC)}</span></div>
@@ -352,7 +353,7 @@ def search_json(posts):
 def index_html(posts):
     secs = ["<h2 class='sr-only'>최근 글</h2>", magazine(posts)]
     secs += [section(name, [p for p in posts if p["category"] == key], f"category/{key}.html")
-             for key, name, _ in CATEGORIES]
+             for key, name, _ in CATEGORIES if key in ACTIVE]
     secs.append(profile(posts))
     site = {"@context": "https://schema.org", "@type": "WebSite", "name": SITE_NAME,
             "url": f"{SITE_URL}/", "inLanguage": "ko-KR", "description": SITE_DESC}
@@ -474,6 +475,7 @@ def main():
             raise SystemExit(f"{f.name}: category는 {list(CAT_NAME)} 중 하나여야 해요")
         posts.append(p)
     posts.sort(key=lambda p: (p["date"], p.get("time", "")), reverse=True)
+    ACTIVE.update(p["category"] for p in posts)
 
     w = lambda rel, s: (out / rel).write_text(s, encoding="utf-8")
     for p in posts:
@@ -481,13 +483,14 @@ def main():
     w("index.html", index_html(posts))
     w("all.html", all_html(posts))
     for key, _, _ in CATEGORIES:
-        w(f"category/{key}.html", category_html(key, [p for p in posts if p["category"] == key]))
+        if key in ACTIVE:
+            w(f"category/{key}.html", category_html(key, [p for p in posts if p["category"] == key]))
     w("404.html", notfound_html())
     w("sitemap.xml", sitemap_xml(posts))
     w("rss.xml", rss_xml(posts))
     w("robots.txt", robots_txt())
     w("search.json", search_json(posts))
-    print(f"{out.name}/ 에 글 {len(posts)}개, 카테고리 {len(CATEGORIES)}개, sitemap·rss·robots 빌드")
+    print(f"{out.name}/ 에 글 {len(posts)}개, 보이는 카테고리 {sorted(ACTIVE)}, sitemap·rss·robots 빌드")
 
 
 if __name__ == "__main__":
