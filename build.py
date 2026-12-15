@@ -124,10 +124,44 @@ def features(b):
     return f"<section class='features'>{head}<div class='ft-grid'>{''.join(tiles)}</div></section>"
 
 
+def specs_html(p):
+    sp = p.get("specs")
+    if not sp:
+        return ""
+    rows = "".join(f"<tr><th scope='row'>{e(k)}</th><td>{e(v)}</td></tr>" for k, v in sp["rows"])
+    note = f"<p class='tbl-note'>{e(sp['note'])}</p>" if sp.get("note") else ""
+    return (f"<div class='tbl specs' tabindex='0'><table><caption>{e(sp.get('caption', '한눈에 보기'))}</caption>"
+            f"<tbody>{rows}</tbody></table></div>{note}")
+
+
+def prepare_body(p):
+    """h3에 번호를 매기고, specs가 있는데 자리 표시가 없으면 사진 바로 뒤에 넣는다."""
+    body = [dict(b) if isinstance(b, dict) else b for b in p["body"]]
+    if p.get("specs") and "{specs}" not in body:
+        i = body.index("{photo}") + 1 if "{photo}" in body else 0
+        body.insert(i, "{specs}")
+    n = 0
+    for b in body:
+        if isinstance(b, dict) and b.get("type") == "h3":
+            n += 1
+            b["_n"] = n
+    return body
+
+
+def toc_html(body):
+    hs = [b for b in body if isinstance(b, dict) and b.get("type") == "h3"]
+    if len(hs) < 3:
+        return ""
+    items = "".join(f"<li><a href='#s{b['_n']}'><span>{b['_n']:02d}</span>{e(b['text'])}</a></li>" for b in hs)
+    return f"<nav class='toc' aria-label='목차'><b>이 글의 순서</b><ol>{items}</ol></nav>"
+
+
 def block(b, p):
     if isinstance(b, str):
         if b == "{cta}":
             return cta(p) + card(p)
+        if b == "{specs}":
+            return specs_html(p)
         if b == "{photo}":
             if not p.get("image"):
                 return ""
@@ -136,7 +170,8 @@ def block(b, p):
         return f"<p>{b}</p>"
     t = b["type"]
     if t == "h3":
-        return f"<h3 class='sub'>{e(b['text'])}</h3>"
+        n = b.get("_n", 0)
+        return (f"<h3 class='sub' id='s{n}'><span class='sub-no'>{n:02d}</span>{e(b['text'])}</h3>")
     if t == "features":
         return features(b)
     if t == "table":
@@ -149,18 +184,20 @@ def block(b, p):
         return f"<div class='tbl' tabindex='0'><table>{cap}<thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div>{note}"
     if t == "checklist":
         items = "".join(f"<li><b>{e(a)}</b><span>{e(d)}</span></li>" for a, d in b["items"])
-        return f"<section class='chk'><h3>{e(b.get('title', '사기 전에 확인할 점'))}</h3><ol>{items}</ol></section>"
+        ttl = b.get("title", "사기 전에 확인할 점")
+        return f"<section class='chk'>" + (f"<h4>{e(ttl)}</h4>" if ttl else "") + f"<ol>{items}</ol></section>"
     if t == "qa":
         items = "".join(f"<details class='qa-item'{' open' if i == 0 else ''}><summary>Q. {e(q)}</summary><p>{e(a)}</p></details>"
                         for i, (q, a) in enumerate(b["items"]))
-        return f"<section class='qa'><h3>{e(b.get('title', '자주 묻는 질문'))}</h3>{items}</section>"
+        ttl = b.get("title", "자주 묻는 질문")
+        return f"<section class='qa'>" + (f"<h4>{e(ttl)}</h4>" if ttl else "") + f"{items}</section>"
     if t == "tip":
         return f"<aside class='tip tip-{e(b.get('color', 'blue'))}'><span aria-hidden='true'>{b.get('emoji', '💡')}</span><p>{b['text']}</p></aside>"
     if t == "fit":
         yes = "".join(f"<li>{e(x)}</li>" for x in b["yes"])
         no = "".join(f"<li>{e(x)}</li>" for x in b["no"])
-        return (f"<section class='fit'><div class='fit-y'><h3>이런 분께 잘 맞아요</h3><ul>{yes}</ul></div>"
-                f"<div class='fit-n'><h3>다시 생각해 볼 분</h3><ul>{no}</ul></div></section>")
+        return (f"<section class='fit'><div class='fit-y'><h4>이런 분께 잘 맞아요</h4><ul>{yes}</ul></div>"
+                f"<div class='fit-n'><h4>다시 생각해 볼 분</h4><ul>{no}</ul></div></section>")
     if t == "img":
         cap = f"<figcaption>{e(b['caption'])}</figcaption>" if b.get("caption") else ""
         rel = re.sub(r"^(\.\./)+", "", b["src"])
@@ -250,7 +287,9 @@ def og_image(p):
 
 
 def post_html(p):
-    body = "".join(block(b, p) for b in p["body"])
+    blocks = prepare_body(p)
+    body = "".join(block(b, p) for b in blocks)
+    toc = toc_html(blocks)
     cat = p["category"]
     updated = p.get("updated", p["date"])
     date_line = e(p["date"]) + (f" · 수정 {e(updated)}" if updated != p["date"] else "")
@@ -261,7 +300,7 @@ def post_html(p):
         f"<div class='meta'><time datetime='{e(p['date'])}'>{date_line}</time></div>"
         f"<div class='notice'>“{DISCLOSURE}”</div>"
         f"<h2 class='headline'>{e(p.get('headline', p['title']))}</h2>"
-        f"{body}"
+        f"{toc}{body}"
         f"<div class='notice end'>{DISCLOSURE}</div>"
         "</article>"
     )
