@@ -94,8 +94,13 @@ def block(b, p):
     raise ValueError(f"모르는 블록: {t}")
 
 
+RECENT = 5  # 홈의 각 묶음에 보여 줄 최근 글 수
+
+
 def nav(up, current=None):
-    links = [("index.html", "전체", None)] + [(f"category/{k}.html", n, k) for k, n in CATEGORIES]
+    links = ([("index.html", "홈", "home")]
+             + [(f"category/{k}.html", n, k) for k, n in CATEGORIES]
+             + [("all.html", "전체 글", "all")])
     return "<nav class='cats'>" + "".join(
         f"<a href='{up}{href}'" + (" class='on'" if key == current else "") + f">{e(name)}</a>"
         for href, name, key in links
@@ -143,15 +148,29 @@ def list_html(posts, up):
     return f"<ul class='list'>{items}</ul>"
 
 
+def section(title, posts, more_href):
+    more = (f"<a class='more' href='{more_href}'>전체보기 ({len(posts)}) ›</a>" if posts else "")
+    return (f"<section class='sec'><div class='sec-head'><h2>{e(title)}</h2>{more}</div>"
+            f"{list_html(posts[:RECENT], '')}</section>")
+
+
 def index_html(posts):
-    return page(SITE_NAME, "전자제품·생활용품 추천 글 모음",
-                f"<h1 class='title'>전체 글</h1>{list_html(posts, '')}", current=None)
+    secs = [section("최근 게시물", posts, "all.html")]
+    secs += [section(name, [p for p in posts if p["category"] == key], f"category/{key}.html")
+             for key, name in CATEGORIES]
+    return page(SITE_NAME, "전자제품·생활용품 추천 글 모음", "".join(secs), current="home")
+
+
+def all_html(posts):
+    return page(f"전체 글 | {SITE_NAME}", "전체 추천 글 목록",
+                f"<h1 class='title'>전체 글 <small>{len(posts)}</small></h1>{list_html(posts, '')}", current="all")
 
 
 def category_html(key, posts):
     name = CAT_NAME[key]
     return page(f"{name} 추천 | {SITE_NAME}", f"{name} 추천 글 모음",
-                f"<h1 class='title'>{e(name)}</h1>{list_html(posts, '../')}", depth=1, current=key)
+                f"<h1 class='title'>{e(name)} <small>{len(posts)}</small></h1>{list_html(posts, '../')}",
+                depth=1, current=key)
 
 
 def main():
@@ -176,8 +195,9 @@ def main():
             raise SystemExit(f"{f.name}: category는 {list(CAT_NAME)} 중 하나여야 해요")
         (out / "posts" / f"{p['slug']}.html").write_text(post_html(p), encoding="utf-8")
         posts.append(p)
-    posts.sort(key=lambda p: p["date"], reverse=True)
+    posts.sort(key=lambda p: (p["date"], p.get("time", "")), reverse=True)
     (out / "index.html").write_text(index_html(posts), encoding="utf-8")
+    (out / "all.html").write_text(all_html(posts), encoding="utf-8")
     for key, _ in CATEGORIES:
         (out / "category" / f"{key}.html").write_text(
             category_html(key, [p for p in posts if p["category"] == key]), encoding="utf-8")

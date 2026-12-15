@@ -66,4 +66,11 @@ figcaption{font-size:13px;color:#888;margin-top:8px;font-weight:700}
 .list b{display:block;font-size:16px;line-height:1.45}
 .list span{font-size:13px;color:#999}
 .empty{color:#888}
+.title small{font-size:15px;color:#999;font-weight:600}
+.sec{margin:8px 0 34px}
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #111;padding-bottom:8px}
+.sec-head h2{font-size:19px;margin:0}
+.more{font-size:13px;color:#666;text-decoration:none;font-weight:700}
+.sec .list{margin:0}
+.sec .empty{padding:16px 0;margin:0}
 @media(max-width:420px){.ft-head h3{font-size:28px}.ft h4{font-size:17px}}
