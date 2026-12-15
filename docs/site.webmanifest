@@ -1,0 +1,1 @@
+{"name": "픽 감별사", "short_name": "픽 감별사", "start_url": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#13233a", "icons": [{"src": "assets/brand/logo-512.png", "sizes": "512x512", "type": "image/png"}, {"src": "assets/brand/apple-touch-icon.png", "sizes": "180x180", "type": "image/png"}]}

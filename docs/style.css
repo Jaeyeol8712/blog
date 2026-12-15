@@ -237,3 +237,11 @@ h3.sub{scroll-margin-top:16px}
 .tbl table{min-width:0}
 .tbl.wide table{min-width:520px}
 .tbl td{word-break:keep-all}
+
+/* 브랜드 */
+.logo{display:inline-flex;align-items:center;gap:8px}
+.logo img{border-radius:6px}
+.cover h1 a{display:inline-flex;align-items:center;gap:12px;text-decoration:none}
+.cover h1 img{border-radius:10px}
+.avatar{background:none!important}
+.avatar img{width:100%;height:100%;border-radius:8px}

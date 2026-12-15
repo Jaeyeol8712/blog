@@ -19,8 +19,13 @@ ROOT = Path(__file__).parent
 POSTS = ROOT / "posts"
 
 # ── 사이트 설정 ───────────────────────────────────────────────
-SITE_NAME = "쇼핑 추천 노트"
-SITE_DESC = "전자제품·생활용품을 공식 사양 기준으로 정리한 추천 글 모음"
+SITE_NAME = "픽 감별사"
+SITE_NAME_EN = "Pick Gambyeolsa"
+SITE_DESC = "전자제품·생활용품·건강 제품을 공식 사양으로 따져 보고 골라 주는 추천 블로그"
+HOME_TITLE = "픽 감별사 - 공식 사양으로 따져 보는 제품 추천"
+LOGO = "assets/brand/logo-512.png"
+OG_DEFAULT = "assets/brand/og-default.png"
+THEME = "#13233a"
 # 사이트 주소(끝에 / 없이). 개인 도메인을 연결하면 여기만 바꾸면 돼요.
 SITE_URL = "https://jaeyeol8712.github.io/blog"
 AUTHOR = SITE_NAME
@@ -236,10 +241,18 @@ def breadcrumb(items):
                                 for i, (n, u) in enumerate(items, 1)]}
 
 
+def org():
+    return {"@type": "Organization", "name": SITE_NAME, "alternateName": SITE_NAME_EN, "url": f"{SITE_URL}/",
+            "logo": {"@type": "ImageObject", "url": abs_url(LOGO), "width": 512, "height": 512}}
+
+
 def page(title, desc, body, path, depth=0, current="__none__", og_type="website",
-         og_image=None, extra_head="", ld=()):
+         og_image=None, extra_head="", ld=(), og_title=None):
     up = "../" * depth
-    cover = f"<div class='cover'><h1><a href='{SITE_URL}/'>{e(SITE_NAME)}</a></h1><p>{e(SITE_DESC)}</p></div>"
+    og_title = og_title or title
+    og_image = og_image or OG_DEFAULT
+    cover = (f"<div class='cover'><h1><a href='{SITE_URL}/'><img src='{SITE_URL}/assets/brand/logo-512.png' alt='' width='44' height='44'>"
+             f"{e(SITE_NAME)}</a></h1><p>{e(SITE_DESC)}</p></div>")
     url = abs_url(path) if path != "index.html" else f"{SITE_URL}/"
     verify = "".join(f'<meta name="{k}" content="{e(v)}">' for k, v in VERIFY_META.items() if v)
     img = ""
@@ -255,23 +268,31 @@ def page(title, desc, body, path, depth=0, current="__none__", og_type="website"
 <meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{url}">
 <meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="{e(AUTHOR)}">
+<meta name="application-name" content="{e(SITE_NAME)}">
+<meta name="theme-color" content="{THEME}">
+<link rel="icon" type="image/png" sizes="32x32" href="{SITE_URL}/assets/brand/favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="{SITE_URL}/assets/brand/favicon-48.png">
+<link rel="apple-touch-icon" href="{SITE_URL}/assets/brand/apple-touch-icon.png">
+<link rel="manifest" href="{SITE_URL}/site.webmanifest">
 {verify}
 <meta property="og:locale" content="ko_KR">
 <meta property="og:site_name" content="{e(SITE_NAME)}">
 <meta property="og:type" content="{og_type}">
-<meta property="og:title" content="{e(title)}">
+<meta property="og:title" content="{e(og_title)}">
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:url" content="{url}">
+<meta property="og:image:alt" content="{e(og_title)}">
 {img}
 <meta name="twitter:card" content="{'summary_large_image' if og_image else 'summary'}">
-<meta name="twitter:title" content="{e(title)}">
+<meta name="twitter:title" content="{e(og_title)}">
 <meta name="twitter:description" content="{e(desc)}">
 {extra_head}
 <link rel="alternate" type="application/rss+xml" title="{e(SITE_NAME)}" href="{SITE_URL}/rss.xml">
 <link rel="stylesheet" href="{up}style.css">
 {''.join(jsonld(x) for x in ld)}
 </head>
-<body class="{'home' if current == 'home' else 'sub'}"><header class="top">{cover if current == 'home' else f'<a class="logo" href="{up}index.html">{SITE_NAME}</a>'}<div class="navrow">{nav(up, current)}<div class="navr"><a href="{up}rss.xml">RSS</a><span>|</span><a href="{up}sitemap.xml">사이트맵</a></div></div></header>
+<body class="{'home' if current == 'home' else 'sub'}"><header class="top">{cover if current == 'home' else f'<a class="logo" href="{up}index.html"><img src="{SITE_URL}/assets/brand/favicon-48.png" alt="" width="24" height="24">{SITE_NAME}</a>'}<div class="navrow">{nav(up, current)}<div class="navr"><a href="{up}rss.xml">RSS</a><span>|</span><a href="{up}sitemap.xml">사이트맵</a></div></div></header>
 <main>{body}</main>
 <footer class="foot">© {SITE_NAME} · <a href="{up}rss.xml">RSS</a></footer></body></html>"""
 
@@ -323,7 +344,7 @@ def post_html(p):
         "keywords": ", ".join([p.get("keyword", "")] + p.get("sub_keywords", [])).strip(", "),
         "mainEntityOfPage": {"@type": "WebPage", "@id": url}, "url": url,
         "author": {"@type": "Organization", "name": AUTHOR, "url": f"{SITE_URL}/"},
-        "publisher": {"@type": "Organization", "name": SITE_NAME, "url": f"{SITE_URL}/"},
+        "publisher": org(),
     }
     if im:
         ld_post["image"] = abs_url(im)
@@ -337,7 +358,7 @@ def post_html(p):
     extra = (f'<meta property="article:published_time" content="{e(p["date"])}">'
              f'<meta property="article:modified_time" content="{e(updated)}">'
              f'<meta property="article:section" content="{e(CAT_NAME[cat])}">')
-    return page(p["title"], p.get("desc", ""), art, path, depth=1, current=cat, og_type="article",
+    return page(f"{p['title']} | {SITE_NAME}", p.get("desc", ""), art, path, depth=1, current=cat, og_type="article", og_title=p["title"],
                 og_image=og_image(p), extra_head=extra, ld=(ld_post, crumbs) + extra_ld)
 
 
@@ -402,7 +423,7 @@ def profile(posts):
     counts = "".join(f"<li><a href='category/{k}.html'>{e(n)}</a> <b>{sum(p['category'] == k for p in posts)}</b> 개</li>"
                      for k, n, _ in CATEGORIES if k in ACTIVE)
     return f"""<section class='side'>
-<div class='prof'><div class='avatar' aria-hidden='true'>🛍️</div>
+<div class='prof'><div class='avatar'><img src='assets/brand/logo-512.png' alt='{e(SITE_NAME)} 로고' width='160' height='160'></div>
 <b>{e(SITE_NAME)}</b><span>{e(SITE_DESC)}</span></div>
 <div class='act'><h2>활동정보</h2><ul><li>전체 글 <b>{len(posts)}</b> 개</li>{counts}</ul></div>
 <div class='tools'><div class='feeds'><a href='rss.xml'>RSS 2.0</a><span>|</span><a href='sitemap.xml'>사이트맵</a></div>
@@ -430,11 +451,11 @@ def index_html(posts):
     secs += [section(name, [p for p in posts if p["category"] == key], f"category/{key}.html")
              for key, name, _ in CATEGORIES if key in ACTIVE]
     secs.append(profile(posts))
-    site = {"@context": "https://schema.org", "@type": "WebSite", "name": SITE_NAME,
-            "url": f"{SITE_URL}/", "inLanguage": "ko-KR", "description": SITE_DESC}
-    og = f"assets/{posts[0]['slug']}/og.jpg" if posts and (_OUT / f"assets/{posts[0]['slug']}/og.jpg").exists() else None
-    return page(SITE_NAME, SITE_DESC, "".join(secs), "index.html", current="home", og_image=og,
-                ld=(site, item_list(posts[:RECENT])))
+    site = {"@context": "https://schema.org", "@type": "WebSite", "name": SITE_NAME, "alternateName": SITE_NAME_EN,
+            "url": f"{SITE_URL}/", "inLanguage": "ko-KR", "description": SITE_DESC, "publisher": org()}
+    organization = {"@context": "https://schema.org", **org()}
+    return page(HOME_TITLE, SITE_DESC, "".join(secs), "index.html", current="home", og_image=OG_DEFAULT,
+                og_title=SITE_NAME, ld=(site, organization, item_list(posts[:RECENT])))
 
 
 def all_html(posts):
@@ -576,6 +597,11 @@ def main():
     w("rss.xml", rss_xml(posts))
     w("robots.txt", robots_txt())
     w("search.json", search_json(posts))
+    w("site.webmanifest", json.dumps({"name": SITE_NAME, "short_name": SITE_NAME, "start_url": "./", "display": "standalone",
+                                      "background_color": "#ffffff", "theme_color": THEME,
+                                      "icons": [{"src": "assets/brand/logo-512.png", "sizes": "512x512", "type": "image/png"},
+                                                {"src": "assets/brand/apple-touch-icon.png", "sizes": "180x180", "type": "image/png"}]},
+                                     ensure_ascii=False))
     print(f"{out.name}/ 에 글 {len(posts)}개, 보이는 카테고리 {sorted(ACTIVE)}, sitemap·rss·robots 빌드")
 
 
