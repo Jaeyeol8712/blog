@@ -246,3 +246,4 @@ h3.sub{scroll-margin-top:16px}
 .avatar{background:none!important}
 .avatar img{width:100%;height:100%;border-radius:8px}
 .mag-few{grid-template-columns:minmax(0,1fr)}
+@media(max-width:760px){.mag-txt h3{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}}
