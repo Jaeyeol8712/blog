@@ -6,28 +6,74 @@
 """
 import html
 import json
+import re
 import shutil
 import sys
+from datetime import date
 from pathlib import Path
+from xml.sax.saxutils import escape as xesc
+
+from PIL import Image
 
 ROOT = Path(__file__).parent
 POSTS = ROOT / "posts"
+
+# ── 사이트 설정 ───────────────────────────────────────────────
 SITE_NAME = "쇼핑 추천 노트"
+SITE_DESC = "전자제품·생활용품을 공식 사양 기준으로 정리한 추천 글 모음"
+# 사이트 주소(끝에 / 없이). 개인 도메인을 연결하면 여기만 바꾸면 돼요.
+SITE_URL = "https://jaeyeol8712.github.io/blog"
+AUTHOR = SITE_NAME
+
+# ── 검색엔진 인증 (값을 넣으면 모든 페이지 <head>에 자동으로 들어가요) ──
+VERIFY_META = {
+    "google-site-verification": "",   # 구글 서치 콘솔 (HTML 태그 방식의 content 값)
+    "naver-site-verification": "",    # 네이버 서치어드바이저
+    "msvalidate.01": "",              # 빙 웹마스터 도구
+}
+# 다음 웹마스터 도구: robots.txt에 넣는 인증 문자열 전체 (예: "#DaumWebMasterTool:abcd...:xyz")
+DAUM_ROBOTS_LINE = ""
+
 DISCLOSURE = "이 포스팅은 네이버 쇼핑 커넥트 활동의 일환으로, 판매 발생 시 수수료를 제공받습니다."
 CTA_TEXT = "제품 자세히 알아보기 >>"
-# 카테고리: (글 JSON의 category 값, 화면 이름). 늘릴 때는 여기에 한 줄 추가.
+# 카테고리: (글 JSON의 category 값, 화면 이름, 설명). 늘릴 때는 여기에 한 줄 추가.
 CATEGORIES = [
-    ("electronics", "전자제품"),
-    ("living", "생활용품"),
+    ("electronics", "전자제품", "세탁기·건조기·TV·청소기 등 전자제품 추천 글 모음"),
+    ("living", "생활용품", "주방·욕실·수납 등 생활용품 추천 글 모음"),
 ]
-CAT_NAME = dict(CATEGORIES)
+CAT_NAME = {k: n for k, n, _ in CATEGORIES}
+CAT_DESC = {k: d for k, _, d in CATEGORIES}
+RECENT = 5  # 홈의 각 묶음에 보여 줄 최근 글 수
+RSS_COUNT = 30
 
 e = html.escape
+_OUT = None  # 빌드 출력 폴더 (이미지 크기 읽기용)
 
 
-def rich(text):
-    """본문 문단: <b>, <br> 정도만 허용하는 단순 HTML 문자열을 그대로 쓴다."""
-    return text
+def abs_url(path):
+    return f"{SITE_URL}/{path.lstrip('/')}"
+
+
+def img_path(p):
+    """글 JSON의 image('../assets/...')를 사이트 기준 경로('assets/...')로."""
+    return re.sub(r"^(\.\./)+", "", p["image"]) if p.get("image") else ""
+
+
+def img_size(rel):
+    try:
+        with Image.open(_OUT / rel) as im:
+            return im.size
+    except Exception:
+        return None
+
+
+def wh(rel):
+    s = img_size(rel)
+    return f" width='{s[0]}' height='{s[1]}'" if s else ""
+
+
+def strip_tags(s):
+    return re.sub(r"<[^>]+>", "", s)
 
 
 def cta(p):
@@ -41,7 +87,8 @@ def cta(p):
 
 
 def card(p):
-    img = f"<img src='{e(p['image'])}' alt='{e(p['product'])}' loading='lazy'>" if p.get("image") else ""
+    img = (f"<img src='{e(p['image'])}' alt='{e(p['product'])}' loading='lazy'{wh(img_path(p))}>"
+           if p.get("image") else "")
     return (
         f"<a class='pcard' href='{e(p['link'])}' target='_blank' rel='sponsored nofollow noopener'>"
         f"<div class='pcard-img'>{img}</div>"
@@ -56,7 +103,7 @@ def features(b):
         visual = (
             f"<img src='{e(it['image'])}' alt='{e(it['a'] + it['b'])}' loading='lazy'>"
             if it.get("image")
-            else f"<div class='ft-emoji'>{it.get('emoji', '✨')}</div>"
+            else f"<div class='ft-emoji' aria-hidden='true'>{it.get('emoji', '✨')}</div>"
         )
         tiles.append(
             "<div class='ft'>"
@@ -81,8 +128,11 @@ def block(b, p):
         if b == "{cta}":
             return cta(p) + card(p)
         if b == "{photo}":
-            return f"<figure class='hero'><img src='{e(p['image'])}' alt='{e(p['product'])}'><figcaption>{e(p['product'])}</figcaption></figure>" if p.get("image") else ""
-        return f"<p>{rich(b)}</p>"
+            if not p.get("image"):
+                return ""
+            return (f"<figure class='hero'><img src='{e(p['image'])}' alt='{e(p['product'])}'"
+                    f" fetchpriority='high'{wh(img_path(p))}><figcaption>{e(p['product'])}</figcaption></figure>")
+        return f"<p>{b}</p>"
     t = b["type"]
     if t == "h3":
         return f"<h3 class='sub'>{e(b['text'])}</h3>"
@@ -90,50 +140,129 @@ def block(b, p):
         return features(b)
     if t == "img":
         cap = f"<figcaption>{e(b['caption'])}</figcaption>" if b.get("caption") else ""
-        return f"<figure><img src='{e(b['src'])}' alt='{e(b['alt'])}' loading='lazy'>{cap}</figure>"
+        rel = re.sub(r"^(\.\./)+", "", b["src"])
+        return f"<figure><img src='{e(b['src'])}' alt='{e(b['alt'])}' loading='lazy'{wh(rel)}>{cap}</figure>"
     raise ValueError(f"모르는 블록: {t}")
-
-
-RECENT = 5  # 홈의 각 묶음에 보여 줄 최근 글 수
 
 
 def nav(up, current=None):
     links = ([("index.html", "홈", "home")]
-             + [(f"category/{k}.html", n, k) for k, n in CATEGORIES]
+             + [(f"category/{k}.html", n, k) for k, n, _ in CATEGORIES]
              + [("all.html", "전체 글", "all")])
-    return "<nav class='cats'>" + "".join(
-        f"<a href='{up}{href}'" + (" class='on'" if key == current else "") + f">{e(name)}</a>"
+    return "<nav class='cats' aria-label='카테고리'>" + "".join(
+        f"<a href='{up}{href}'" + (" class='on' aria-current='page'" if key == current else "") + f">{e(name)}</a>"
         for href, name, key in links
     ) + "</nav>"
 
 
-def page(title, desc, body, depth=0, current="__none__"):
+def jsonld(obj):
+    return ("<script type='application/ld+json'>"
+            + json.dumps(obj, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+            + "</script>")
+
+
+def breadcrumb(items):
+    """items: [(이름, 절대 URL)]"""
+    return {"@context": "https://schema.org", "@type": "BreadcrumbList",
+            "itemListElement": [{"@type": "ListItem", "position": i, "name": n, "item": u}
+                                for i, (n, u) in enumerate(items, 1)]}
+
+
+def page(title, desc, body, path, depth=0, current="__none__", og_type="website",
+         og_image=None, extra_head="", ld=()):
     up = "../" * depth
+    cover = f"<div class='cover'><h1><a href='{SITE_URL}/'>{e(SITE_NAME)}</a></h1><p>{e(SITE_DESC)}</p></div>"
+    url = abs_url(path) if path != "index.html" else f"{SITE_URL}/"
+    verify = "".join(f'<meta name="{k}" content="{e(v)}">' for k, v in VERIFY_META.items() if v)
+    img = ""
+    if og_image:
+        size = img_size(og_image)
+        img = (f'<meta property="og:image" content="{abs_url(og_image)}">'
+               + (f'<meta property="og:image:width" content="{size[0]}"><meta property="og:image:height" content="{size[1]}">' if size else "")
+               + f'<meta name="twitter:image" content="{abs_url(og_image)}">')
     return f"""<!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{e(title)}</title><meta name="description" content="{e(desc)}">
-<link rel="stylesheet" href="{up}style.css"></head>
-<body><header class="top"><a class="logo" href="{up}index.html">{SITE_NAME}</a>{nav(up, current)}</header>
+<title>{e(title)}</title>
+<meta name="description" content="{e(desc)}">
+<link rel="canonical" href="{url}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+{verify}
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="{e(SITE_NAME)}">
+<meta property="og:type" content="{og_type}">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:url" content="{url}">
+{img}
+<meta name="twitter:card" content="{'summary_large_image' if og_image else 'summary'}">
+<meta name="twitter:title" content="{e(title)}">
+<meta name="twitter:description" content="{e(desc)}">
+{extra_head}
+<link rel="alternate" type="application/rss+xml" title="{e(SITE_NAME)}" href="{SITE_URL}/rss.xml">
+<link rel="stylesheet" href="{up}style.css">
+{''.join(jsonld(x) for x in ld)}
+</head>
+<body class="{'home' if current == 'home' else 'sub'}"><header class="top">{cover if current == 'home' else f'<a class="logo" href="{up}index.html">{SITE_NAME}</a>'}<div class="navrow">{nav(up, current)}<div class="navr"><a href="{up}rss.xml">RSS</a><span>|</span><a href="{up}sitemap.xml">사이트맵</a></div></div></header>
 <main>{body}</main>
-<footer class="foot">© {SITE_NAME}</footer></body></html>"""
+<footer class="foot">© {SITE_NAME} · <a href="{up}rss.xml">RSS</a></footer></body></html>"""
+
+
+def og_image(p):
+    """제품 사진을 흰 배경 1200x630에 맞춰 공유 미리보기 이미지(og.jpg)로 만든다."""
+    src = img_path(p)
+    if not src:
+        return None
+    rel = f"assets/{p['slug']}/og.jpg"
+    try:
+        with Image.open(_OUT / src) as im:
+            im = im.convert("RGB")
+            im.thumbnail((1100, 570))
+            bg = Image.new("RGB", (1200, 630), (255, 255, 255))
+            bg.paste(im, ((1200 - im.width) // 2, (630 - im.height) // 2))
+            bg.save(_OUT / rel, quality=85)
+        return rel
+    except Exception:
+        return src
 
 
 def post_html(p):
     body = "".join(block(b, p) for b in p["body"])
     cat = p["category"]
+    updated = p.get("updated", p["date"])
+    date_line = e(p["date"]) + (f" · 수정 {e(updated)}" if updated != p["date"] else "")
     art = (
         "<article class='post'>"
         f"<a class='cat-label' href='../category/{e(cat)}.html'>{e(CAT_NAME[cat])}</a>"
         f"<h1 class='title'>{e(p['title'])}</h1>"
-        f"<div class='meta'>{e(p['date'])}</div>"
+        f"<div class='meta'><time datetime='{e(p['date'])}'>{date_line}</time></div>"
         f"<div class='notice'>“{DISCLOSURE}”</div>"
         f"<h2 class='headline'>{e(p.get('headline', p['title']))}</h2>"
         f"{body}"
         f"<div class='notice end'>{DISCLOSURE}</div>"
         "</article>"
     )
-    return page(p["title"], p.get("desc", ""), art, depth=1, current=cat)
+    path = f"posts/{p['slug']}.html"
+    url = abs_url(path)
+    im = img_path(p)
+    ld_post = {
+        "@context": "https://schema.org", "@type": "BlogPosting",
+        "headline": p["title"], "description": p.get("desc", ""),
+        "datePublished": p["date"], "dateModified": updated,
+        "inLanguage": "ko-KR", "articleSection": CAT_NAME[cat],
+        "keywords": ", ".join([p.get("keyword", "")] + p.get("sub_keywords", [])).strip(", "),
+        "mainEntityOfPage": {"@type": "WebPage", "@id": url}, "url": url,
+        "author": {"@type": "Organization", "name": AUTHOR, "url": f"{SITE_URL}/"},
+        "publisher": {"@type": "Organization", "name": SITE_NAME, "url": f"{SITE_URL}/"},
+    }
+    if im:
+        ld_post["image"] = abs_url(im)
+    crumbs = breadcrumb([("홈", f"{SITE_URL}/"), (CAT_NAME[cat], abs_url(f"category/{cat}.html")), (p["title"], url)])
+    extra = (f'<meta property="article:published_time" content="{e(p["date"])}">'
+             f'<meta property="article:modified_time" content="{e(updated)}">'
+             f'<meta property="article:section" content="{e(CAT_NAME[cat])}">')
+    return page(p["title"], p.get("desc", ""), art, path, depth=1, current=cat, og_type="article",
+                og_image=og_image(p), extra_head=extra, ld=(ld_post, crumbs))
 
 
 def list_html(posts, up):
@@ -141,7 +270,7 @@ def list_html(posts, up):
         return "<p class='empty'>아직 글이 없어요.</p>"
     items = "".join(
         f"<li><a href='{up}posts/{e(p['slug'])}.html'>"
-        + (f"<img src='{up}{e(p['image'][3:] if p['image'].startswith('../') else p['image'])}' alt='' loading='lazy'>" if p.get("image") else "")
+        + (f"<img src='{up}{e(img_path(p))}' alt='{e(p['product'])}' loading='lazy' width='84' height='84'>" if p.get("image") else "")
         + f"<div><em>{e(CAT_NAME[p['category']])}</em><b>{e(p['title'])}</b><span>{e(p['date'])}</span></div></a></li>"
         for p in posts
     )
@@ -154,28 +283,178 @@ def section(title, posts, more_href):
             f"{list_html(posts[:RECENT], '')}</section>")
 
 
+def item_list(posts):
+    return {"@context": "https://schema.org", "@type": "ItemList",
+            "itemListElement": [{"@type": "ListItem", "position": i, "url": abs_url(f"posts/{p['slug']}.html"),
+                                 "name": p["title"]} for i, p in enumerate(posts, 1)]}
+
+
+def excerpt(p, n):
+    text = p.get("desc") or " ".join(strip_tags(b) for b in p["body"] if isinstance(b, str) and not b.startswith("{"))
+    return text if len(text) <= n else text[:n].rstrip() + "…"
+
+
+def kdate(d):
+    y, m, dd = d.split("-")
+    return f"{y}. {int(m)}. {int(dd)}."
+
+
+def mag_item(p, kind):
+    """kind: lead(사진 없이 긴 요약) / text(사진 없이) / left(사진 왼쪽) / right(사진 오른쪽)"""
+    href = f"posts/{e(p['slug'])}.html"
+    thumb = (f"<a class='mag-thumb' href='{href}' tabindex='-1'><img src='{e(img_path(p))}' alt='{e(p['product'])}'"
+             f" loading='lazy' width='90' height='90'></a>") if p.get("image") and kind in ("left", "right") else ""
+    n = {"lead": 190, "text": 90}.get(kind, 70)
+    txt = (f"<div class='mag-txt'><h3><a href='{href}'>{e(p['title'])}</a></h3>"
+           f"<p>{e(excerpt(p, n))}</p><time datetime='{e(p['date'])}'>{kdate(p['date'])}</time></div>")
+    return f"<div class='mag-item mag-{kind}'>" + (thumb + txt if kind == "left" else txt + thumb) + "</div>"
+
+
+def magazine(posts):
+    if not posts:
+        return "<p class='empty'>첫 글을 준비하고 있어요.</p>"
+    if len(posts) < 3:  # 글이 적을 때는 사진 있는 줄로만
+        return "<div class='mag mag-few'>" + "".join(mag_item(p, "right") for p in posts) + "</div>"
+    c1 = [mag_item(posts[0], "lead")]
+    c2 = [mag_item(posts[1], "text")] + [mag_item(p, "left") for p in posts[2:4]]
+    c3 = [mag_item(p, "right") for p in posts[4:7]]
+    cols = [c for c in (c1, c2, c3) if c]
+    return ("<div class='mag'>" + "".join(f"<div class='mag-col'>{''.join(c)}</div>" for c in cols) + "</div>")
+
+
+def profile(posts):
+    counts = "".join(f"<li><a href='category/{k}.html'>{e(n)}</a> <b>{sum(p['category'] == k for p in posts)}</b> 개</li>"
+                     for k, n, _ in CATEGORIES)
+    return f"""<section class='side'>
+<div class='prof'><div class='avatar' aria-hidden='true'>🛍️</div>
+<b>{e(SITE_NAME)}</b><span>{e(SITE_DESC)}</span></div>
+<div class='act'><h2>활동정보</h2><ul><li>전체 글 <b>{len(posts)}</b> 개</li>{counts}</ul></div>
+<div class='tools'><div class='feeds'><a href='rss.xml'>RSS 2.0</a><span>|</span><a href='sitemap.xml'>사이트맵</a></div>
+<form class='search' role='search' onsubmit='return false'>
+<input id='q' type='search' placeholder='글 검색' aria-label='글 검색' autocomplete='off'>
+<span class='search-ico' aria-hidden='true'>⌕</span><ul id='qres'></ul></form></div>
+</section>
+<script>
+(()=>{{const q=document.getElementById('q'),r=document.getElementById('qres');let data=null;
+q.addEventListener('input',async()=>{{const v=q.value.trim().toLowerCase();
+if(!v){{r.innerHTML='';return}}
+if(!data){{try{{data=await (await fetch('search.json')).json()}}catch(_){{data=[]}}}}
+const hit=data.filter(d=>(d.t+' '+d.k+' '+d.c).toLowerCase().includes(v)).slice(0,8);
+r.innerHTML=hit.length?hit.map(d=>`<li><a href="${{d.u}}">${{d.t.replace(/</g,'&lt;')}}</a></li>`).join(''):'<li class="none">검색 결과가 없어요</li>'}})}})();
+</script>"""
+
+
+def search_json(posts):
+    return json.dumps([{"t": p["title"], "k": p.get("keyword", ""), "c": CAT_NAME[p["category"]],
+                        "u": f"posts/{p['slug']}.html"} for p in posts], ensure_ascii=False)
+
+
 def index_html(posts):
-    secs = [section("최근 게시물", posts, "all.html")]
+    secs = ["<h2 class='sr-only'>최근 글</h2>", magazine(posts)]
     secs += [section(name, [p for p in posts if p["category"] == key], f"category/{key}.html")
-             for key, name in CATEGORIES]
-    return page(SITE_NAME, "전자제품·생활용품 추천 글 모음", "".join(secs), current="home")
+             for key, name, _ in CATEGORIES]
+    secs.append(profile(posts))
+    site = {"@context": "https://schema.org", "@type": "WebSite", "name": SITE_NAME,
+            "url": f"{SITE_URL}/", "inLanguage": "ko-KR", "description": SITE_DESC}
+    og = f"assets/{posts[0]['slug']}/og.jpg" if posts and (_OUT / f"assets/{posts[0]['slug']}/og.jpg").exists() else None
+    return page(SITE_NAME, SITE_DESC, "".join(secs), "index.html", current="home", og_image=og,
+                ld=(site, item_list(posts[:RECENT])))
 
 
 def all_html(posts):
-    return page(f"전체 글 | {SITE_NAME}", "전체 추천 글 목록",
-                f"<h1 class='title'>전체 글 <small>{len(posts)}</small></h1>{list_html(posts, '')}", current="all")
+    return page(f"전체 글 | {SITE_NAME}", f"{SITE_NAME}의 전체 추천 글 목록",
+                f"<h1 class='title'>전체 글 <small>{len(posts)}</small></h1>{list_html(posts, '')}",
+                "all.html", current="all",
+                ld=(breadcrumb([("홈", f"{SITE_URL}/"), ("전체 글", abs_url("all.html"))]), item_list(posts)))
 
 
 def category_html(key, posts):
     name = CAT_NAME[key]
-    return page(f"{name} 추천 | {SITE_NAME}", f"{name} 추천 글 모음",
+    path = f"category/{key}.html"
+    coll = {"@context": "https://schema.org", "@type": "CollectionPage", "name": f"{name} 추천",
+            "description": CAT_DESC[key], "url": abs_url(path), "inLanguage": "ko-KR"}
+    return page(f"{name} 추천 | {SITE_NAME}", CAT_DESC[key],
                 f"<h1 class='title'>{e(name)} <small>{len(posts)}</small></h1>{list_html(posts, '../')}",
-                depth=1, current=key)
+                path, depth=1, current=key,
+                ld=(coll, breadcrumb([("홈", f"{SITE_URL}/"), (name, abs_url(path))]), item_list(posts)))
+
+
+def notfound_html():
+    body = (f"<h1 class='title'>페이지를 찾을 수 없어요</h1>"
+            f"<p class='empty'>주소가 바뀌었거나 삭제된 글이에요. <a href='{SITE_URL}/'>홈으로 가기</a></p>")
+    html_ = page(f"페이지를 찾을 수 없어요 | {SITE_NAME}", SITE_DESC, body, "404.html")
+    # 404는 검색 결과에 나오지 않게, 경로는 절대 주소로
+    return (html_.replace('<meta name="robots" content="index,follow,max-image-preview:large">',
+                          '<meta name="robots" content="noindex">')
+                 .replace('href="style.css"', f'href="{SITE_URL}/style.css"')
+                 .replace("href='index.html'", f"href='{SITE_URL}/'")
+                 .replace("href='category/", f"href='{SITE_URL}/category/")
+                 .replace("href='all.html'", f"href='{SITE_URL}/all.html'")
+                 .replace('href="index.html"', f'href="{SITE_URL}/"')
+                 .replace('href="rss.xml"', f'href="{SITE_URL}/rss.xml"'))
+
+
+def sitemap_xml(posts):
+    today = date.today().isoformat()
+    latest = max([p.get("updated", p["date"]) for p in posts], default=today)
+    urls = [(f"{SITE_URL}/", latest), (abs_url("all.html"), latest)]
+    for key, _, _ in CATEGORIES:
+        cp = [p for p in posts if p["category"] == key]
+        if not cp:
+            continue  # 글 없는 카테고리는 검색엔진에 제출하지 않음
+        urls.append((abs_url(f"category/{key}.html"), max([p.get("updated", p["date"]) for p in cp], default=latest)))
+    rows = []
+    for u, lm in urls:
+        rows.append(f"<url><loc>{xesc(u)}</loc><lastmod>{lm}</lastmod></url>")
+    for p in posts:
+        im = img_path(p)
+        img = (f"<image:image><image:loc>{xesc(abs_url(im))}</image:loc></image:image>" if im else "")
+        rows.append(f"<url><loc>{xesc(abs_url(f'posts/{p['slug']}.html'))}</loc>"
+                    f"<lastmod>{p.get('updated', p['date'])}</lastmod>{img}</url>")
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+            'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'
+            + "\n".join(rows) + "\n</urlset>\n")
+
+
+def rfc822(d):
+    from email.utils import format_datetime
+    from datetime import datetime, timezone, timedelta
+    y, m, dd = map(int, d.split("-"))
+    return format_datetime(datetime(y, m, dd, 9, 0, tzinfo=timezone(timedelta(hours=9))))
+
+
+def rss_xml(posts):
+    items = []
+    for p in posts[:RSS_COUNT]:
+        url = abs_url(f"posts/{p['slug']}.html")
+        text = " ".join(strip_tags(b) for b in p["body"] if isinstance(b, str) and not b.startswith("{"))
+        items.append(
+            f"<item><title>{xesc(p['title'])}</title><link>{xesc(url)}</link>"
+            f"<guid isPermaLink='true'>{xesc(url)}</guid><category>{xesc(CAT_NAME[p['category']])}</category>"
+            f"<pubDate>{rfc822(p['date'])}</pubDate>"
+            f"<description>{xesc(p.get('desc') or text[:300])}</description></item>")
+    last = rfc822(max([p.get("updated", p["date"]) for p in posts], default=date.today().isoformat()))
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" '
+            'xmlns:atom="http://www.w3.org/2005/Atom"><channel>'
+            f"<title>{xesc(SITE_NAME)}</title><link>{SITE_URL}/</link>"
+            f"<description>{xesc(SITE_DESC)}</description><language>ko</language>"
+            f"<lastBuildDate>{last}</lastBuildDate>"
+            f"<atom:link href='{SITE_URL}/rss.xml' rel='self' type='application/rss+xml'/>"
+            + "".join(items) + "</channel></rss>\n")
+
+
+def robots_txt():
+    lines = ["User-agent: *", "Allow: /", "", f"Sitemap: {SITE_URL}/sitemap.xml"]
+    if DAUM_ROBOTS_LINE:
+        lines += ["", DAUM_ROBOTS_LINE]
+    return "\n".join(lines) + "\n"
 
 
 def main():
+    global _OUT
     preview = "--preview" in sys.argv
-    out = ROOT / ("preview" if preview else "docs")
+    out = _OUT = ROOT / ("preview" if preview else "docs")
     if out.exists():
         for sub in ("posts", "category"):
             shutil.rmtree(out / sub, ignore_errors=True)
@@ -193,15 +472,22 @@ def main():
         p = json.loads(f.read_text(encoding="utf-8"))
         if p.get("category") not in CAT_NAME:
             raise SystemExit(f"{f.name}: category는 {list(CAT_NAME)} 중 하나여야 해요")
-        (out / "posts" / f"{p['slug']}.html").write_text(post_html(p), encoding="utf-8")
         posts.append(p)
     posts.sort(key=lambda p: (p["date"], p.get("time", "")), reverse=True)
-    (out / "index.html").write_text(index_html(posts), encoding="utf-8")
-    (out / "all.html").write_text(all_html(posts), encoding="utf-8")
-    for key, _ in CATEGORIES:
-        (out / "category" / f"{key}.html").write_text(
-            category_html(key, [p for p in posts if p["category"] == key]), encoding="utf-8")
-    print(f"{out.name}/ 에 글 {len(posts)}개, 카테고리 {len(CATEGORIES)}개 빌드")
+
+    w = lambda rel, s: (out / rel).write_text(s, encoding="utf-8")
+    for p in posts:
+        w(f"posts/{p['slug']}.html", post_html(p))
+    w("index.html", index_html(posts))
+    w("all.html", all_html(posts))
+    for key, _, _ in CATEGORIES:
+        w(f"category/{key}.html", category_html(key, [p for p in posts if p["category"] == key]))
+    w("404.html", notfound_html())
+    w("sitemap.xml", sitemap_xml(posts))
+    w("rss.xml", rss_xml(posts))
+    w("robots.txt", robots_txt())
+    w("search.json", search_json(posts))
+    print(f"{out.name}/ 에 글 {len(posts)}개, 카테고리 {len(CATEGORIES)}개, sitemap·rss·robots 빌드")
 
 
 if __name__ == "__main__":
