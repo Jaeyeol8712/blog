@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""posts/*.json 글을 docs/ 아래 HTML로 만든다. (_로 시작하는 파일은 예시라 건너뜀)
+
+사용법:  python3 build.py            -> docs/ 에 빌드
+         python3 build.py --preview  -> 예시 글(_example.json)까지 preview/ 에 빌드
+"""
+import html
+import json
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).parent
+POSTS = ROOT / "posts"
+SITE_NAME = "쇼핑 추천 노트"
+DISCLOSURE = "이 포스팅은 네이버 쇼핑 커넥트 활동의 일환으로, 판매 발생 시 수수료를 제공받습니다."
+CTA_TEXT = "제품 자세히 알아보기 >>"
+
+e = html.escape
+
+
+def rich(text):
+    """본문 문단: <b>, <br> 정도만 허용하는 단순 HTML 문자열을 그대로 쓴다."""
+    return text
+
+
+def cta(p):
+    return (
+        "<div class='cta'>"
+        f"<div class='cta-bar'>{e(p['product'])}</div>"
+        f"<a class='cta-link' href='{e(p['link'])}' target='_blank' rel='sponsored nofollow noopener'>"
+        f"{CTA_TEXT} <span>{e(p['link'])}</span></a>"
+        "</div>"
+    )
+
+
+def card(p):
+    img = f"<img src='{e(p['image'])}' alt='{e(p['product'])}' loading='lazy'>" if p.get("image") else ""
+    return (
+        f"<a class='pcard' href='{e(p['link'])}' target='_blank' rel='sponsored nofollow noopener'>"
+        f"<div class='pcard-img'>{img}</div>"
+        f"<div class='pcard-body'><b>{e(p['product'])}</b>"
+        f"<span>{e(p.get('seller', ''))}</span><em>naver.me</em></div></a>"
+    )
+
+
+def features(b):
+    tiles = []
+    for i, it in enumerate(b["items"], 1):
+        visual = (
+            f"<img src='{e(it['image'])}' alt='{e(it['a'] + it['b'])}' loading='lazy'>"
+            if it.get("image")
+            else f"<div class='ft-emoji'>{it.get('emoji', '✨')}</div>"
+        )
+        tiles.append(
+            "<div class='ft'>"
+            f"<div class='ft-visual'><span class='ft-num'>{i:02d}</span>{visual}</div>"
+            f"<h4><span>{e(it['a'])}</span><strong>{e(it['b'])}</strong></h4>"
+            f"<p>{e(it['desc'])}</p></div>"
+        )
+    head = ""
+    if b.get("kicker") or b.get("big") or b.get("sub"):
+        head = (
+            "<div class='ft-head'>"
+            + (f"<p>{e(b['kicker'])}</p>" if b.get("kicker") else "")
+            + (f"<h3>{e(b['big'])}</h3>" if b.get("big") else "")
+            + (f"<h4>{e(b['sub'])}</h4>" if b.get("sub") else "")
+            + "</div>"
+        )
+    return f"<section class='features'>{head}<div class='ft-grid'>{''.join(tiles)}</div></section>"
+
+
+def block(b, p):
+    if isinstance(b, str):
+        if b == "{cta}":
+            return cta(p) + card(p)
+        if b == "{photo}":
+            return f"<figure class='hero'><img src='{e(p['image'])}' alt='{e(p['product'])}'><figcaption>{e(p['product'])}</figcaption></figure>" if p.get("image") else ""
+        return f"<p>{rich(b)}</p>"
+    t = b["type"]
+    if t == "h3":
+        return f"<h3 class='sub'>{e(b['text'])}</h3>"
+    if t == "features":
+        return features(b)
+    if t == "img":
+        cap = f"<figcaption>{e(b['caption'])}</figcaption>" if b.get("caption") else ""
+        return f"<figure><img src='{e(b['src'])}' alt='{e(b['alt'])}' loading='lazy'>{cap}</figure>"
+    raise ValueError(f"모르는 블록: {t}")
+
+
+def page(title, desc, body, depth=0):
+    up = "../" * depth
+    return f"""<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{e(title)}</title><meta name="description" content="{e(desc)}">
+<link rel="stylesheet" href="{up}style.css"></head>
+<body><header class="top"><a href="{up}index.html">{SITE_NAME}</a></header>
+<main>{body}</main>
+<footer class="foot">© {SITE_NAME}</footer></body></html>"""
+
+
+def post_html(p):
+    body = "".join(block(b, p) for b in p["body"])
+    art = (
+        "<article class='post'>"
+        f"<h1 class='title'>{e(p['title'])}</h1>"
+        f"<div class='meta'>{e(p['date'])}</div>"
+        f"<div class='notice'>“{DISCLOSURE}”</div>"
+        f"<h2 class='headline'>{e(p.get('headline', p['title']))}</h2>"
+        f"{body}"
+        f"<div class='notice end'>{DISCLOSURE}</div>"
+        "</article>"
+    )
+    return page(p["title"], p.get("desc", ""), art, depth=1)
+
+
+def index_html(posts):
+    if posts:
+        items = "".join(
+            f"<li><a href='posts/{e(p['slug'])}.html'>"
+            + (f"<img src='{e(p['image'][3:] if p['image'].startswith('../') else p['image'])}' alt='' loading='lazy'>" if p.get("image") else "")
+            + f"<div><b>{e(p['title'])}</b><span>{e(p['date'])}</span></div></a></li>"
+            for p in posts
+        )
+        body = f"<ul class='list'>{items}</ul>"
+    else:
+        body = "<p class='empty'>첫 글을 준비하고 있어요.</p>"
+    return page(SITE_NAME, "제품·여행 추천 글 모음", f"<h1 class='title'>{SITE_NAME}</h1>{body}")
+
+
+def main():
+    preview = "--preview" in sys.argv
+    out = ROOT / ("preview" if preview else "docs")
+    if out.exists():
+        for sub in ("posts",):
+            shutil.rmtree(out / sub, ignore_errors=True)
+    (out / "posts").mkdir(parents=True, exist_ok=True)
+    shutil.copy(ROOT / "style.css", out / "style.css")
+    if (ROOT / "assets").exists():
+        shutil.copytree(ROOT / "assets", out / "assets", dirs_exist_ok=True)
+    (out / ".nojekyll").write_text("")
+
+    posts = []
+    for f in sorted(POSTS.glob("*.json")):
+        if f.name.startswith("_") and not preview:
+            continue
+        p = json.loads(f.read_text(encoding="utf-8"))
+        (out / "posts" / f"{p['slug']}.html").write_text(post_html(p), encoding="utf-8")
+        posts.append(p)
+    posts.sort(key=lambda p: p["date"], reverse=True)
+    (out / "index.html").write_text(index_html(posts), encoding="utf-8")
+    print(f"{out.name}/ 에 글 {len(posts)}개 빌드")
+
+
+if __name__ == "__main__":
+    main()
