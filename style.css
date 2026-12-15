@@ -142,3 +142,41 @@ figcaption{font-size:13px;color:#888;margin-top:8px;font-weight:700}
   .prof span{width:100%}
   .navr{display:none}
 }
+/* 표 */
+.tbl{overflow-x:auto;margin:20px 0 6px;border-top:2px solid #111}
+.tbl table{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}
+.tbl caption{caption-side:top;text-align:left;font-weight:800;font-size:15px;padding:0 0 8px}
+.tbl th,.tbl td{border-bottom:1px solid #e5e5e5;padding:10px 8px;text-align:left;vertical-align:top}
+.tbl thead th{background:#f7f7f7;font-size:13px;color:#555}
+.tbl tbody th{font-weight:700;color:#333;white-space:nowrap}
+.tbl-note{font-size:12px!important;color:#999!important;margin:0 0 22px!important}
+/* 체크리스트 */
+.chk{background:#f7f9fc;border:1px solid #e3e9f2;padding:18px 18px 8px;margin:26px 0}
+.chk h3{margin:0 0 10px;font-size:17px}
+.chk ol{margin:0;padding-left:20px}
+.chk li{margin:0 0 12px;line-height:1.6}
+.chk li b{display:block;color:#111}
+.chk li span{font-size:14px;color:#555}
+/* Q&A */
+.qa{margin:28px 0}
+.qa h3{font-size:17px;margin:0 0 10px}
+.qa-item{border-top:1px solid #e5e5e5}
+.qa-item:last-child{border-bottom:1px solid #e5e5e5}
+.qa-item summary{cursor:pointer;padding:12px 4px;font-weight:700;list-style:none}
+.qa-item summary::-webkit-details-marker{display:none}
+.qa-item summary::after{content:'+';float:right;color:#999}
+.qa-item[open] summary::after{content:'−'}
+.qa-item p{margin:0 4px 14px!important;font-size:14px;color:#555!important}
+/* 팁 */
+.tip{display:flex;gap:10px;padding:14px 16px;margin:22px 0;border-left:4px solid}
+.tip p{margin:0!important;font-size:15px}
+.tip-blue{background:#f1f6fe;border-color:#1a6fe0}
+.tip-amber{background:#fff8ec;border-color:#e59a1a}
+.tip-green{background:#f0faf3;border-color:#2a9d5c}
+/* 잘 맞는 분 */
+.fit{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:26px 0}
+.fit>div{padding:14px 16px;border:1px solid #e5e5e5}
+.fit h3{font-size:15px;margin:0 0 6px}
+.fit-y h3{color:#2a9d5c}.fit-n h3{color:#c0392b}
+.fit ul{margin:0;padding-left:18px;font-size:14px;line-height:1.7;color:#444}
+@media(max-width:520px){.fit{grid-template-columns:1fr}}

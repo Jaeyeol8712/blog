@@ -82,7 +82,7 @@ def cta(p):
         "<div class='cta'>"
         f"<div class='cta-bar'>{e(p['product'])}</div>"
         f"<a class='cta-link' href='{e(p['link'])}' target='_blank' rel='sponsored nofollow noopener'>"
-        f"{CTA_TEXT} <span>{e(p['link'])}</span></a>"
+        f"{e(p.get('cta_text', CTA_TEXT))} <span>{e(p['link'])}</span></a>"
         "</div>"
     )
 
@@ -139,6 +139,28 @@ def block(b, p):
         return f"<h3 class='sub'>{e(b['text'])}</h3>"
     if t == "features":
         return features(b)
+    if t == "table":
+        head = "".join(f"<th scope='col'>{e(h)}</th>" for h in b["head"])
+        rows = "".join("<tr>" + "".join(
+            (f"<th scope='row'>{e(c)}</th>" if i == 0 else f"<td>{e(c)}</td>") for i, c in enumerate(r)) + "</tr>"
+            for r in b["rows"])
+        cap = f"<caption>{e(b['caption'])}</caption>" if b.get("caption") else ""
+        note = f"<p class='tbl-note'>{e(b['note'])}</p>" if b.get("note") else ""
+        return f"<div class='tbl' tabindex='0'><table>{cap}<thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div>{note}"
+    if t == "checklist":
+        items = "".join(f"<li><b>{e(a)}</b><span>{e(d)}</span></li>" for a, d in b["items"])
+        return f"<section class='chk'><h3>{e(b.get('title', '사기 전에 확인할 점'))}</h3><ol>{items}</ol></section>"
+    if t == "qa":
+        items = "".join(f"<details class='qa-item'{' open' if i == 0 else ''}><summary>Q. {e(q)}</summary><p>{e(a)}</p></details>"
+                        for i, (q, a) in enumerate(b["items"]))
+        return f"<section class='qa'><h3>{e(b.get('title', '자주 묻는 질문'))}</h3>{items}</section>"
+    if t == "tip":
+        return f"<aside class='tip tip-{e(b.get('color', 'blue'))}'><span aria-hidden='true'>{b.get('emoji', '💡')}</span><p>{b['text']}</p></aside>"
+    if t == "fit":
+        yes = "".join(f"<li>{e(x)}</li>" for x in b["yes"])
+        no = "".join(f"<li>{e(x)}</li>" for x in b["no"])
+        return (f"<section class='fit'><div class='fit-y'><h3>이런 분께 잘 맞아요</h3><ul>{yes}</ul></div>"
+                f"<div class='fit-n'><h3>다시 생각해 볼 분</h3><ul>{no}</ul></div></section>")
     if t == "img":
         cap = f"<figcaption>{e(b['caption'])}</figcaption>" if b.get("caption") else ""
         rel = re.sub(r"^(\.\./)+", "", b["src"])
@@ -259,11 +281,17 @@ def post_html(p):
     if im:
         ld_post["image"] = abs_url(im)
     crumbs = breadcrumb([("홈", f"{SITE_URL}/"), (CAT_NAME[cat], abs_url(f"category/{cat}.html")), (p["title"], url)])
+    qas = [qa for b in p["body"] if isinstance(b, dict) and b.get("type") == "qa" for qa in b["items"]]
+    extra_ld = ()
+    if qas:
+        extra_ld = ({"@context": "https://schema.org", "@type": "FAQPage",
+                     "mainEntity": [{"@type": "Question", "name": q,
+                                     "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in qas]},)
     extra = (f'<meta property="article:published_time" content="{e(p["date"])}">'
              f'<meta property="article:modified_time" content="{e(updated)}">'
              f'<meta property="article:section" content="{e(CAT_NAME[cat])}">')
     return page(p["title"], p.get("desc", ""), art, path, depth=1, current=cat, og_type="article",
-                og_image=og_image(p), extra_head=extra, ld=(ld_post, crumbs))
+                og_image=og_image(p), extra_head=extra, ld=(ld_post, crumbs) + extra_ld)
 
 
 def list_html(posts, up):
