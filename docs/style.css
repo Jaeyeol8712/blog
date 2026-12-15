@@ -221,3 +221,16 @@ h3.sub{scroll-margin-top:16px}
 @keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
 @media(prefers-reduced-motion:reduce){.cta-box .cta-link strong{animation:none}}
 @media(max-width:520px){.cta-box .cta-link span{display:block;word-break:normal;margin-top:2px}}
+
+/* ── 고를 만한 이유 ── */
+.why{background:#13233a;color:#fff;border-radius:8px;padding:28px 22px 12px;margin:44px 0;position:relative;overflow:hidden}
+.why::after{content:'';position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:rgba(255,214,0,.12)}
+.why-kick{margin:0 0 4px!important;font-size:13px!important;font-weight:800;letter-spacing:1px;color:#ffd600!important}
+.why-title{margin:0 0 18px;font-size:23px;line-height:1.35;font-weight:900;letter-spacing:-.5px;color:#fff}
+.why ol{list-style:none;margin:0;padding:0}
+.why li{display:flex;gap:14px;padding:16px 0;border-top:1px solid rgba(255,255,255,.14)}
+.why-no{flex:none;font-size:30px;line-height:1;font-weight:900;color:#ffd600;min-width:44px}
+.why li b{display:block;font-size:18px;line-height:1.45;margin-bottom:4px}
+.why li p{margin:0!important;font-size:15px!important;line-height:1.7!important;color:#c9d3e0!important}
+@media(max-width:520px){.why{margin:40px -18px;border-radius:0;padding:26px 18px 10px}.why-title{font-size:21px}}
+.why>*{position:relative;z-index:1}

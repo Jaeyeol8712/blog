@@ -192,6 +192,11 @@ def block(b, p):
                         for i, (q, a) in enumerate(b["items"]))
         ttl = b.get("title", "자주 묻는 질문")
         return f"<section class='qa'>" + (f"<h4>{e(ttl)}</h4>" if ttl else "") + f"{items}</section>"
+    if t == "why":
+        items = "".join(f"<li><span class='why-no'>{i:02d}</span><div><b>{e(h)}</b><p>{e(d)}</p></div></li>"
+                        for i, (h, d) in enumerate(b["items"], 1))
+        kick = f"<p class='why-kick'>{e(b['kicker'])}</p>" if b.get("kicker") else ""
+        return f"<section class='why'>{kick}<h3 class='why-title'>{e(b['title'])}</h3><ol>{items}</ol></section>"
     if t == "tip":
         return f"<aside class='tip tip-{e(b.get('color', 'blue'))}'><span aria-hidden='true'>{b.get('emoji', '💡')}</span><p>{b['text']}</p></aside>"
     if t == "fit":
