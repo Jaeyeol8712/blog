@@ -525,9 +525,20 @@ def robots_txt():
     return "\n".join(lines) + "\n"
 
 
+def similarity_gate():
+    """유사문서 방지: 글끼리 겹치면 빌드를 멈춘다. (--force 로만 건너뜀)"""
+    import subprocess
+    r = subprocess.run([sys.executable, str(ROOT / "check_similar.py")], capture_output=True, text=True)
+    if r.returncode != 0:
+        print(r.stdout)
+        raise SystemExit("⚠️ 유사문서 검사 실패: 위 문장을 고친 뒤 다시 빌드하세요. (AGENTS.md 5절)")
+
+
 def main():
     global _OUT
     preview = "--preview" in sys.argv
+    if not preview and "--force" not in sys.argv:
+        similarity_gate()
     out = _OUT = ROOT / ("preview" if preview else "docs")
     if out.exists():
         for sub in ("posts", "category"):
