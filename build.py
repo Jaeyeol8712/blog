@@ -46,6 +46,7 @@ CATEGORIES = [
     ("electronics", "전자제품", "세탁기·건조기·TV·청소기 등 전자제품 추천 글 모음"),
     ("living", "생활용품", "주방·욕실·수납 등 생활용품 추천 글 모음"),
     ("health", "건강", "영양제·건강관리용품 추천 글 모음 (의약품·의료 조언이 아닌 제품 정보)"),
+    ("travel", "여행", "여행 상품·일정 추천 글 모음 (세부 일정과 포함 사항은 판매처 표기 기준)"),
 ]
 CAT_NAME = {k: n for k, n, _ in CATEGORIES}
 CAT_DESC = {k: d for k, _, d in CATEGORIES}
