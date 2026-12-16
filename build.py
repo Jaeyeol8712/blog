@@ -67,6 +67,11 @@ def img_path(p):
     return re.sub(r"^(\.\./)+", "", p["image"]) if p.get("image") else ""
 
 
+def img_src(path):
+    """SVG 사진은 캐시 우회 쿼리를 붙인다(옛 깨진 이미지 캐시 방지)."""
+    return f"{path}?v=2" if str(path).endswith(".svg") else path
+
+
 def img_size(rel):
     try:
         if str(rel).endswith(".svg"):
@@ -99,7 +104,7 @@ def cta(p):
 
 
 def card(p):
-    img = (f"<img src='{e(p['image'])}' alt='{e(p['product'])}' loading='lazy'{wh(img_path(p))}>"
+    img = (f"<img src='{e(img_src(p['image']))}' alt='{e(p['product'])}' loading='lazy'{wh(img_path(p))}>"
            if p.get("image") else "")
     return (
         f"<a class='pcard' href='{e(p['link'])}' target='_blank' rel='sponsored nofollow noopener'>"
@@ -177,7 +182,7 @@ def block(b, p):
         if b == "{photo}":
             if not p.get("image"):
                 return ""
-            return (f"<figure class='hero'><img src='{e(p['image'])}' alt='{e(p['product'])}'"
+            return (f"<figure class='hero'><img src='{e(img_src(p['image']))}' alt='{e(p['product'])}'"
                     f" fetchpriority='high'{wh(img_path(p))}><figcaption>{e(p['product'])}</figcaption></figure>")
         return f"<p>{b}</p>"
     t = b["type"]
@@ -376,7 +381,7 @@ def list_html(posts, up):
         return "<p class='empty'>아직 글이 없어요.</p>"
     items = "".join(
         f"<li><a href='{up}posts/{e(p['slug'])}.html'>"
-        + (f"<img src='{up}{e(img_path(p))}' alt='{e(p['product'])}' loading='lazy' width='84' height='84'>" if p.get("image") else "")
+        + (f"<img src='{up}{e(img_src(img_path(p)))}' alt='{e(p['product'])}' loading='lazy' width='84' height='84'>" if p.get("image") else "")
         + f"<div><em>{e(CAT_NAME[p['category']])}</em><b>{e(p['title'])}</b><span>{e(p['date'])}</span></div></a></li>"
         for p in posts
     )
@@ -408,7 +413,7 @@ def kdate(d):
 def mag_item(p, kind):
     """kind: lead(사진 없이 긴 요약) / text(사진 없이) / left(사진 왼쪽) / right(사진 오른쪽)"""
     href = f"posts/{e(p['slug'])}.html"
-    thumb = (f"<a class='mag-thumb' href='{href}' tabindex='-1'><img src='{e(img_path(p))}' alt='{e(p['product'])}'"
+    thumb = (f"<a class='mag-thumb' href='{href}' tabindex='-1'><img src='{e(img_src(img_path(p)))}' alt='{e(p['product'])}'"
              f" loading='lazy' width='90' height='90'></a>") if p.get("image") and kind in ("left", "right") else ""
     n = {"lead": 190, "text": 90}.get(kind, 70)
     txt = (f"<div class='mag-txt'><h3><a href='{href}'>{e(p['title'])}</a></h3>"
