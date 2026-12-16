@@ -299,7 +299,7 @@ def page(title, desc, body, path, depth=0, current="__none__", og_type="website"
 <meta name="twitter:description" content="{e(desc)}">
 {extra_head}
 <link rel="alternate" type="application/rss+xml" title="{e(SITE_NAME)}" href="{SITE_URL}/rss.xml">
-<link rel="stylesheet" href="{up}style.css">
+<link rel="stylesheet" href="{up}style.css?v=20261216">
 {''.join(jsonld(x) for x in ld)}
 </head>
 <body class="{'home' if current == 'home' else 'sub'}"><header class="top">{cover if current == 'home' else f'<a class="logo" href="{up}index.html"><img src="{SITE_URL}/assets/brand/favicon-48.png" alt="" width="24" height="24">{SITE_NAME}</a>'}<div class="navrow">{nav(up, current)}<div class="navr"><a href="{up}rss.xml">RSS</a><span>|</span><a href="{up}sitemap.xml">사이트맵</a></div></div></header>
@@ -497,7 +497,7 @@ def notfound_html():
     # 404는 검색 결과에 나오지 않게, 경로는 절대 주소로
     return (html_.replace('<meta name="robots" content="index,follow,max-image-preview:large">',
                           '<meta name="robots" content="noindex">')
-                 .replace('href="style.css"', f'href="{SITE_URL}/style.css"')
+                 .replace('href="style.css?v=20261216"', f'href="{SITE_URL}/style.css?v=20261216"')
                  .replace("href='index.html'", f"href='{SITE_URL}/'")
                  .replace("href='category/", f"href='{SITE_URL}/category/")
                  .replace("href='all.html'", f"href='{SITE_URL}/all.html'")
