@@ -36,7 +36,7 @@ VERIFY_META = {
     "naver-site-verification": "b8d56fe5162ce001fb7c6bb2469db453c1dbbe9c",    # 네이버 서치어드바이저
     "msvalidate.01": "",              # 빙 웹마스터 도구
 }
-# 다음 웹마스터 도구: robots.txt에 넣는 인증 문자열 전체 (예: "#DaumWebMasterTool:abcd...:xyz")
+# 다음 웹마스터 도구: robots.txt 인증 문자열. 검색엔진은 루트 robots.txt만 읽으므로 Jaeyeol8712.github.io 저장소의 robots.txt에도 넣을 것
 DAUM_ROBOTS_LINE = ""
 
 DISCLOSURE = "이 포스팅은 네이버 쇼핑 커넥트 활동의 일환으로, 판매 발생 시 수수료를 제공받습니다."

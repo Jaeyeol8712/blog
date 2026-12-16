@@ -5,6 +5,7 @@
 
 - 사이트: https://jaeyeol8712.github.io/blog/
 - 저장소: https://github.com/Jaeyeol8712/blog (브랜치 `main`, GitHub Pages는 `/docs` 폴더를 공개)
+- 루트 주소 `https://jaeyeol8712.github.io` 는 별도 저장소 `Jaeyeol8712/Jaeyeol8712.github.io` 가 맡는다. 검색엔진 소유확인 태그, `robots.txt`(사이트맵 위치), 블로그로 이동만 둔다. 글은 여기에 올리지 않는다. 다음(Daum) 인증 문구나 새 인증 태그는 이 저장소의 `index.html`·`robots.txt`에도 함께 넣는다.
 - 블로그 성격: 네이버 쇼핑 커넥트 제휴 링크로 **제품을 추천하는 글**이 계속 쌓이는 블로그. 글쓴이는 제품을 직접 써 보지 않았고, **공식 사양을 근거로 정리**한다.
 
 ---
