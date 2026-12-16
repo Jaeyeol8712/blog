@@ -69,6 +69,10 @@ def img_path(p):
 
 def img_size(rel):
     try:
+        if str(rel).endswith(".svg"):
+            head = (_OUT / rel).read_text(encoding="utf-8")[:300]
+            m = re.search(r'width="(\d+)" height="(\d+)"', head)
+            return (int(m.group(1)), int(m.group(2))) if m else None
         with Image.open(_OUT / rel) as im:
             return im.size
     except Exception:
@@ -303,6 +307,10 @@ def og_image(p):
     src = img_path(p)
     if not src:
         return None
+    if src.endswith(".svg"):
+        # 뮤즈 게시 예외: base64 임베드 SVG 사진이면 미리 만들어 둔 og.svg를 쓴다.
+        og_svg = f"assets/{p['slug']}/og.svg"
+        return og_svg if (_OUT / og_svg).exists() else src
     rel = f"assets/{p['slug']}/og.jpg"
     try:
         with Image.open(_OUT / src) as im:

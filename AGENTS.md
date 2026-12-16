@@ -36,7 +36,7 @@
 | ② 사실 확인 | 모델 번호로 **제조사 공식 페이지**(lge.co.kr, samsung.com 등)와 보도자료를 검색해 용량·크기·무게·기능·출시 시기를 확인. 공식 자료가 없는 정보(세트 구성 등)는 "판매처 표기 기준"이라고 글에 밝힌다. |
 | ③ 카테고리 | `electronics`(전자제품), `living`(생활용품), `health`(건강: 영양제·건강관리용품). 셋 다 안 맞으면 새 카테고리를 만든다(사용자가 '없는 카테고리는 추가'하라고 했음). 어디에 넣을지 애매하면 사용자에게 묻는다. 추가할 때는 `build.py`의 `CATEGORIES`에 한 줄 추가. |
 | ④ 구성 유형 | 3절의 A~E 중 **직전 2개 글과 다른 유형**을 고른다. (`python3 check_similar.py`가 최근 유형을 알려 줌) |
-| ⑤ 사진 | `assets/<slug>/product.jpg` — 가로 960px 이하 JPG, 사진 속 모델명 글자·넓은 여백은 잘라낸다. |
+| ⑤ 사진 | `assets/<slug>/product.jpg` — 가로 960px 이하 JPG, 사진 속 모델명 글자·넓은 여백은 잘라낸다. 예외: 뮤즈가 GitHub 커넥터로 게시할 때는 바이너리 업로드가 안 되므로 사진을 base64 임베드 SVG(`assets/<slug>/product.svg`, 공유용 `og.svg`)로 올리고 글 JSON `image`도 `.svg`를 가리킨다. |
 | ⑥ 글 작성 | 6절 형식으로 `posts/<slug>.json` 작성. |
 | ⑦ 빌드·검사 | `python3 build.py` → `python3 check_similar.py <slug>` 가 OK인지 확인. ⚠️가 나오면 겹친 문장을 고쳐 다시 실행. |
 | ⑧ 확인 | 휴대폰 폭(390px)에서 글 전체를 열어 글자 넘침·사진·링크 2곳을 확인. |
