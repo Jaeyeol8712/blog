@@ -608,6 +608,12 @@ def main():
             w(f"category/{key}.html", category_html(key, [p for p in posts if p["category"] == key]))
     w("404.html", notfound_html())
     w("sitemap.xml", sitemap_xml(posts))
+    # 사이트맵 색인 파일: 서치 콘솔에서 sitemap.xml이 '가져올 수 없음'으로 멈출 때 새 주소로 제출하는 용도
+    latest_mod = max([p.get("updated", p["date"]) for p in posts], default=date.today().isoformat())
+    w("sitemap_index.xml", '<?xml version="1.0" encoding="UTF-8"?>\n'
+      '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+      f'<sitemap><loc>{SITE_URL}/sitemap.xml</loc><lastmod>{latest_mod}</lastmod></sitemap>\n'
+      '</sitemapindex>\n')
     w("rss.xml", rss_xml(posts))
     w("robots.txt", robots_txt())
     w("search.json", search_json(posts))
