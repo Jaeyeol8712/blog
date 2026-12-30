@@ -592,10 +592,12 @@ def gtm_head():
             "j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);"
             f"}})(window,document,'script','dataLayer','{GTM_ID}');</script>"
             # 구매 링크 클릭을 dataLayer 이벤트(affiliate_click)로 보냄 → GTM에서 GA4 이벤트로 연결
-            "<script>document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[rel~=sponsored]');"
-            "if(!a)return;var box=a.closest('.cta-box');var all=[].slice.call(document.querySelectorAll('.cta-box'));"
+            "<script>document.addEventListener('click',function(ev){var t=ev.target;var box=t.closest&&t.closest('.cta-box');"
+            "if(!box)return;var a=t.closest('a[rel~=sponsored]');if(!a)return;"
+            "var pl=a.classList.contains('cta-link')?'red_link':t.closest('.pcard-btn')?'button':t.closest('.pcard-img')?'image':'card_text';"
+            "var all=[].slice.call(document.querySelectorAll('.cta-box'));"
             "window.dataLayer=window.dataLayer||[];dataLayer.push({event:'affiliate_click',link_url:a.href,"
-            "link_place:a.classList.contains('cta-link')?'red_link':'card',cta_index:box?all.indexOf(box)+1:0,page_slug:location.pathname});},true);</script>")
+            "link_place:pl,cta_index:all.indexOf(box)+1,page_slug:location.pathname});},true);</script>")
 
 
 def gtm_body():
