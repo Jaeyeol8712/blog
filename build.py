@@ -312,12 +312,12 @@ def page(title, desc, body, path, depth=0, current="__none__", og_type="website"
 <meta name="twitter:description" content="{e(desc)}">
 {extra_head}
 <link rel="alternate" type="application/rss+xml" title="{e(SITE_NAME)}" href="{SITE_URL}/rss.xml">
-<link rel="stylesheet" href="{up}style.css?v=20261216">
+<link rel="stylesheet" href="{up}style.css?v=20261231">
 {''.join(jsonld(x) for x in ld)}
 </head>
 <body class="{'home' if current == 'home' else 'sub'}">{gtm_body()}<header class="top">{cover if current == 'home' else f'<a class="logo" href="{up}index.html"><img src="{SITE_URL}/assets/brand/favicon-48.png" alt="" width="24" height="24">{SITE_NAME}</a>'}<div class="navrow">{nav(up, current)}<div class="navr"><a href="{up}rss.xml">RSS</a><span>|</span><a href="{up}sitemap.xml">사이트맵</a></div></div></header>
 <main>{body}</main>
-<footer class="foot">© {SITE_NAME} · <a href="{up}privacy.html">개인정보 처리 안내</a> · <a href="{up}rss.xml">RSS</a></footer></body></html>"""
+<footer class="foot">© {SITE_NAME} · <a href="{up}editorial.html">작성 기준</a> · <a href="{up}privacy.html">개인정보 처리 안내</a> · <a href="{up}rss.xml">RSS</a></footer></body></html>"""
 
 
 def og_image(p):
@@ -342,6 +342,27 @@ def og_image(p):
         return src
 
 
+def answer_html(p):
+    """AEO: 글 맨 위 즉답 요약(answer) + 핵심 3줄(facts)."""
+    if not p.get("answer"):
+        return ""
+    facts = "".join(f"<li>{e(f)}</li>" for f in p.get("facts", []))
+    return (f"<div class='answer'><p class='answer-q'>한 줄 답</p><p class='answer-a'>{e(p['answer'])}</p>"
+            + (f"<ul>{facts}</ul>" if facts else "") + "</div>")
+
+
+def sources_html(p):
+    """GEO: 근거 자료(1차 출처) 목록과 확인 날짜."""
+    src = p.get("sources", [])
+    if not src:
+        return ""
+    li = "".join(f"<li><a href='{e(u)}' target='_blank' rel='noopener'>{e(n)}</a></li>" for n, u in src)
+    when = p.get("checked", p.get("updated", p["date"]))
+    return (f"<div class='sources'><h3 class='src-h'>이 글의 근거 자료</h3><ul>{li}</ul>"
+            f"<p>사양은 {e(when)}에 위 공식 자료로 확인했어요. 글쓴이는 제품을 직접 써 보지 않았고, "
+            f"<a href='../editorial.html'>작성 기준</a>에 따라 정리했어요.</p></div>")
+
+
 def post_html(p):
     blocks = prepare_body(p)
     body = "".join(block(b, p) for b in blocks)
@@ -356,7 +377,8 @@ def post_html(p):
         f"<div class='meta'><time datetime='{e(p['date'])}'>{date_line}</time></div>"
         f"<div class='notice'>“{DISCLOSURE}”</div>"
         f"<h2 class='headline'>{e(p.get('headline', p['title']))}</h2>"
-        f"{toc}{body}"
+        + answer_html(p) +
+        f"{toc}{body}" + sources_html(p) +
         f"<div class='notice end'>{DISCLOSURE}</div>"
         "</article>"
     )
@@ -373,6 +395,17 @@ def post_html(p):
         "author": {"@type": "Organization", "name": AUTHOR, "url": f"{SITE_URL}/"},
         "publisher": org(),
     }
+    if p.get("product"):
+        thing = {"@type": "Thing", "name": p["product"]}
+        if p.get("brand"):
+            thing["brand"] = {"@type": "Brand", "name": p["brand"]}
+        if p.get("model"):
+            thing["identifier"] = p["model"]
+        ld_post["about"] = thing
+    if p.get("answer"):
+        ld_post["abstract"] = p["answer"]
+    if p.get("sources"):
+        ld_post["citation"] = [{"@type": "CreativeWork", "name": n, "url": u} for n, u in p["sources"]]
     if im:
         ld_post["image"] = abs_url(im)
     crumbs = breadcrumb([("홈", f"{SITE_URL}/"), (CAT_NAME[cat], abs_url(f"category/{cat}.html")), (p["title"], url)])
@@ -511,7 +544,7 @@ def notfound_html():
     # 404는 검색 결과에 나오지 않게, 경로는 절대 주소로
     return (html_.replace('<meta name="robots" content="index,follow,max-image-preview:large">',
                           '<meta name="robots" content="noindex">')
-                 .replace('href="style.css?v=20261216"', f'href="{SITE_URL}/style.css?v=20261216"')
+                 .replace('href="style.css?v=20261231"', f'href="{SITE_URL}/style.css?v=20261231"')
                  .replace("href='index.html'", f"href='{SITE_URL}/'")
                  .replace("href='category/", f"href='{SITE_URL}/category/")
                  .replace("href='all.html'", f"href='{SITE_URL}/all.html'")
@@ -522,7 +555,7 @@ def notfound_html():
 def sitemap_xml(posts):
     today = date.today().isoformat()
     latest = max([p.get("updated", p["date"]) for p in posts], default=today)
-    urls = [(f"{SITE_URL}/", latest), (abs_url("all.html"), latest)]
+    urls = [(f"{SITE_URL}/", latest), (abs_url("all.html"), latest), (abs_url("editorial.html"), "2026-12-31")]
     for key, _, _ in CATEGORIES:
         cp = [p for p in posts if p["category"] == key]
         if not cp:
@@ -613,6 +646,29 @@ def gtm_body():
             'style="display:none;visibility:hidden"></iframe></noscript>')
 
 
+def editorial_html():
+    body = f"""<article class='post'><h1 class='title'>작성 기준</h1>
+<p>{SITE_NAME}는 네이버 쇼핑 커넥트 제휴 링크로 제품을 소개하는 블로그예요. 링크로 구매가 이뤄지면 판매처에서 수수료를 받을 수 있어요.</p>
+<h3 class='sub' id='e1'><span class='sub-no'>01</span>사실은 1차 출처로만</h3>
+<p>용량·크기·무게·기능·출시 시기는 제조사 공식 페이지와 보도자료에서 확인한 값만 써요. 공식 자료가 없는 정보는 '판매처 표기 기준'이라고 밝혀요. 글마다 맨 끝에 근거 자료 링크와 확인한 날짜를 남겨요.</p>
+<h3 class='sub' id='e2'><span class='sub-no'>02</span>쓰지 않는 것</h3>
+<p>글쓴이는 소개하는 제품을 직접 써 보지 않았어요. 그래서 사용 후기, 별점, 체감 표현을 쓰지 않아요. 바뀌는 가격·할인과 조건이 긴 시험 수치(% 살균 등), '최고·1위' 같은 표현도 쓰지 않아요.</p>
+<h3 class='sub' id='e3'><span class='sub-no'>03</span>건강 제품</h3>
+<p>영양제·건강관리용품은 제품에 표시된 내용만 옮기고 효과를 단정하지 않아요. 의학적 조언이 아니며, 걱정되는 증상은 의사·약사와 상의하세요.</p>
+<h3 class='sub' id='e4'><span class='sub-no'>04</span>고치는 방법</h3>
+<p>사양이 바뀌거나 틀린 점을 찾으면 글을 고치고 수정일을 표시해요.</p></article>"""
+    return page(f"작성 기준 | {SITE_NAME}", f"{SITE_NAME}가 제품 정보를 확인하고 정리하는 기준", body, "editorial.html")
+
+
+def llms_txt(posts):
+    lines = [f"# {SITE_NAME}", "", f"> {SITE_DESC}", "",
+             "제조사 공식 사양을 근거로 제품을 정리하는 제휴(네이버 쇼핑 커넥트) 추천 블로그. 사용 후기가 아니라 사양·설치 조건·구매 전 확인점을 다룬다.", "",
+             f"- [작성 기준]({SITE_URL}/editorial.html)", "", "## 글"]
+    for p in posts:
+        lines.append(f"- [{p['title']}]({abs_url('posts/' + p['slug'] + '.html')}): {p.get('answer') or p.get('desc', '')}")
+    return "\n".join(lines) + "\n"
+
+
 def privacy_html():
     body = f"""<article class='post'><h1 class='title'>개인정보 처리 안내</h1>
 <p>{SITE_NAME}(pickgam.com)는 회원가입이나 댓글 기능이 없고, 이름·연락처 같은 개인정보를 직접 받지 않아요.</p>
@@ -670,6 +726,8 @@ def main():
             w(f"category/{key}.html", category_html(key, [p for p in posts if p["category"] == key]))
     w("404.html", notfound_html())
     w("privacy.html", privacy_html())
+    w("editorial.html", editorial_html())
+    w("llms.txt", llms_txt(posts))
     w("sitemap.xml", sitemap_xml(posts))
     # 사이트맵 색인 파일: 서치 콘솔에서 sitemap.xml이 '가져올 수 없음'으로 멈출 때 새 주소로 제출하는 용도
     latest_mod = max([p.get("updated", p["date"]) for p in posts], default=date.today().isoformat())
