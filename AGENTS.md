@@ -5,6 +5,7 @@
 
 - 사이트: https://pickgam.com/ (개인 도메인, 가비아 DNS → GitHub Pages. 옛 주소 jaeyeol8712.github.io/blog/ 는 새 주소로 넘어간다)
 - 저장소: https://github.com/Jaeyeol8712/blog (브랜치 `main`, GitHub Pages는 `/docs` 폴더를 공개)
+- 통계: 구글 태그 관리자 `GTM_ID`(build.py)가 모든 페이지에 들어가고, 구매 링크 클릭은 `affiliate_click` 이벤트로 dataLayer에 쌓인다. `privacy.html`(개인정보 처리 안내)도 빌드가 만든다.
 - `docs/CNAME`(pickgam.com)은 빌드가 자동으로 만든다. 지우지 않는다. 검색엔진 인증 태그는 `build.py`의 `VERIFY_META`, 다음 인증은 `DAUM_ROBOTS_LINE`(이제 루트 도메인이라 그대로 효과 있음).
 - 옛 루트 주소 `https://jaeyeol8712.github.io` 는 별도 저장소 `Jaeyeol8712/Jaeyeol8712.github.io` 가 맡고 pickgam.com으로 안내만 한다. 글은 여기에 올리지 않는다.
 - 블로그 성격: 네이버 쇼핑 커넥트 제휴 링크로 **제품을 추천하는 글**이 계속 쌓이는 블로그. 글쓴이는 제품을 직접 써 보지 않았고, **공식 사양을 근거로 정리**한다.

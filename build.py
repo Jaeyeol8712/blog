@@ -33,12 +33,14 @@ AUTHOR = SITE_NAME
 
 # ── 검색엔진 인증 (값을 넣으면 모든 페이지 <head>에 자동으로 들어가요) ──
 VERIFY_META = {
-    "google-site-verification": "onPcEktOp_UnAd_6qPr1bL0SA_xTHogwtFb2EERl6qw",   # 구글 서치 콘솔 (HTML 태그 방식의 content 값)
-    "naver-site-verification": "b8d56fe5162ce001fb7c6bb2469db453c1dbbe9c",    # 네이버 서치어드바이저
+    "google-site-verification": "cl6kmrwsrQhIAL1yZ6pVggIY51B0X3TAD47N2pnjeFw",   # 구글 서치 콘솔 (HTML 태그 방식의 content 값)
+    "naver-site-verification": "51d876ae5ac6d8b4cf99b9e9fcd0354a23783c12",    # 네이버 서치어드바이저
     "msvalidate.01": "",              # 빙 웹마스터 도구
 }
 # 다음 웹마스터 도구: robots.txt 인증 문자열. 검색엔진은 루트 robots.txt만 읽으므로 Jaeyeol8712.github.io 저장소의 robots.txt에도 넣을 것
 DAUM_ROBOTS_LINE = ""
+# 구글 태그 관리자(GTM) 컨테이너 ID. GA4 태그는 GTM 안에서 설정한다.
+GTM_ID = "GTM-N2MNBJCB"
 
 DISCLOSURE = "이 포스팅은 네이버 쇼핑 커넥트 활동의 일환으로, 판매 발생 시 수수료를 제공받습니다."
 CTA_TEXT = "제품 자세히 알아보기 >>"
@@ -274,6 +276,7 @@ def page(title, desc, body, path, depth=0, current="__none__", og_type="website"
                + f'<meta name="twitter:image" content="{abs_url(og_image)}">')
     return f"""<!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
+{gtm_head()}
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
@@ -303,9 +306,9 @@ def page(title, desc, body, path, depth=0, current="__none__", og_type="website"
 <link rel="stylesheet" href="{up}style.css?v=20261216">
 {''.join(jsonld(x) for x in ld)}
 </head>
-<body class="{'home' if current == 'home' else 'sub'}"><header class="top">{cover if current == 'home' else f'<a class="logo" href="{up}index.html"><img src="{SITE_URL}/assets/brand/favicon-48.png" alt="" width="24" height="24">{SITE_NAME}</a>'}<div class="navrow">{nav(up, current)}<div class="navr"><a href="{up}rss.xml">RSS</a><span>|</span><a href="{up}sitemap.xml">사이트맵</a></div></div></header>
+<body class="{'home' if current == 'home' else 'sub'}">{gtm_body()}<header class="top">{cover if current == 'home' else f'<a class="logo" href="{up}index.html"><img src="{SITE_URL}/assets/brand/favicon-48.png" alt="" width="24" height="24">{SITE_NAME}</a>'}<div class="navrow">{nav(up, current)}<div class="navr"><a href="{up}rss.xml">RSS</a><span>|</span><a href="{up}sitemap.xml">사이트맵</a></div></div></header>
 <main>{body}</main>
-<footer class="foot">© {SITE_NAME} · <a href="{up}rss.xml">RSS</a></footer></body></html>"""
+<footer class="foot">© {SITE_NAME} · <a href="{up}privacy.html">개인정보 처리 안내</a> · <a href="{up}rss.xml">RSS</a></footer></body></html>"""
 
 
 def og_image(p):
@@ -572,6 +575,40 @@ def similarity_gate():
         raise SystemExit("⚠️ 유사문서 검사 실패: 위 문장을 고친 뒤 다시 빌드하세요. (AGENTS.md 5절)")
 
 
+def gtm_head():
+    if not GTM_ID:
+        return ""
+    return ("<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});"
+            "var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;"
+            "j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);"
+            f"}})(window,document,'script','dataLayer','{GTM_ID}');</script>"
+            # 구매 링크 클릭을 dataLayer 이벤트(affiliate_click)로 보냄 → GTM에서 GA4 이벤트로 연결
+            "<script>document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[rel~=sponsored]');"
+            "if(!a)return;var box=a.closest('.cta-box');var all=[].slice.call(document.querySelectorAll('.cta-box'));"
+            "window.dataLayer=window.dataLayer||[];dataLayer.push({event:'affiliate_click',link_url:a.href,"
+            "link_place:a.classList.contains('cta-link')?'red_link':'card',cta_index:box?all.indexOf(box)+1:0,page_slug:location.pathname});},true);</script>")
+
+
+def gtm_body():
+    if not GTM_ID:
+        return ""
+    return (f'<noscript><iframe src="https://www.googletagmanager.com/ns.html?id={GTM_ID}" height="0" width="0" '
+            'style="display:none;visibility:hidden"></iframe></noscript>')
+
+
+def privacy_html():
+    body = f"""<article class='post'><h1 class='title'>개인정보 처리 안내</h1>
+<p>{SITE_NAME}(pickgam.com)는 회원가입이나 댓글 기능이 없고, 이름·연락처 같은 개인정보를 직접 받지 않아요.</p>
+<h3 class='sub' id='s1'><span class='sub-no'>01</span>방문 통계</h3>
+<p>사이트 개선을 위해 구글 애널리틱스(구글 태그 관리자 포함)로 방문 페이지, 머문 시간, 유입 경로, 기기·브라우저 종류, 구매 링크 클릭 같은 익명 통계를 모아요. 이 과정에서 쿠키가 쓰일 수 있고, 브라우저 설정에서 쿠키를 막거나 지울 수 있어요.</p>
+<h3 class='sub' id='s2'><span class='sub-no'>02</span>제휴 링크</h3>
+<p>글 안의 구매 링크는 네이버 쇼핑 커넥트 제휴 링크예요. 링크를 누르면 네이버 등 판매처로 이동하고, 그 뒤의 정보 처리는 판매처의 개인정보 처리방침을 따라요. 링크를 통해 구매가 이루어지면 수수료를 받을 수 있어요.</p>
+<h3 class='sub' id='s3'><span class='sub-no'>03</span>문의</h3>
+<p>궁금한 점은 블로그 운영자에게 문의해 주세요.</p>
+<p class='meta'>시행일: 2026-12-30</p></article>"""
+    return page(f"개인정보 처리 안내 | {SITE_NAME}", f"{SITE_NAME} 개인정보 처리 안내", body, "privacy.html")
+
+
 def main():
     global _OUT
     preview = "--preview" in sys.argv
@@ -610,6 +647,7 @@ def main():
         if key in ACTIVE:
             w(f"category/{key}.html", category_html(key, [p for p in posts if p["category"] == key]))
     w("404.html", notfound_html())
+    w("privacy.html", privacy_html())
     w("sitemap.xml", sitemap_xml(posts))
     # 사이트맵 색인 파일: 서치 콘솔에서 sitemap.xml이 '가져올 수 없음'으로 멈출 때 새 주소로 제출하는 용도
     latest_mod = max([p.get("updated", p["date"]) for p in posts], default=date.today().isoformat())
