@@ -41,6 +41,7 @@ VERIFY_META = {
 DAUM_ROBOTS_LINE = ""
 # 구글 태그 관리자(GTM) 컨테이너 ID. GA4 태그는 GTM 안에서 설정한다.
 GTM_ID = "GTM-N2MNBJCB"
+GA4_ID = "G-49JZJE1SXN"  # 구매 상자 클릭을 GA4로 직접 보냄 (페이지뷰는 GTM이 담당)
 
 DISCLOSURE = "이 포스팅은 네이버 쇼핑 커넥트 활동의 일환으로, 판매 발생 시 수수료를 제공받습니다."
 CTA_TEXT = "제품 자세히 알아보기 >>"
@@ -596,8 +597,13 @@ def gtm_head():
             "if(!box)return;var a=t.closest('a[rel~=sponsored]');if(!a)return;"
             "var pl=a.classList.contains('cta-link')?'red_link':t.closest('.pcard-btn')?'button':t.closest('.pcard-img')?'image':'card_text';"
             "var all=[].slice.call(document.querySelectorAll('.cta-box'));"
-            "window.dataLayer=window.dataLayer||[];dataLayer.push({event:'affiliate_click',link_url:a.href,"
-            "link_place:pl,cta_index:all.indexOf(box)+1,page_slug:location.pathname});},true);</script>")
+            "var d={link_url:a.href,link_place:pl,cta_index:all.indexOf(box)+1,page_slug:location.pathname};"
+            "window.dataLayer=window.dataLayer||[];dataLayer.push(Object.assign({event:'affiliate_click'},d));"
+            "if(window.gtag)gtag('event','affiliate_click',Object.assign({transport_type:'beacon'},d));},true);</script>"
+            # GA4 직접 연결: 페이지뷰는 보내지 않음(GTM의 GA4 태그가 이미 보냄 → 중복 방지)
+            + (f"<script async src='https://www.googletagmanager.com/gtag/js?id={GA4_ID}'></script>"
+               "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
+               f"gtag('js',new Date());gtag('config','{GA4_ID}',{{send_page_view:false}});</script>" if GA4_ID else ""))
 
 
 def gtm_body():
