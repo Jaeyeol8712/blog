@@ -57,6 +57,64 @@ def compare(a, b):
     return j, same
 
 
+STRUCT_FROM = "2026-12-31"   # 이 날짜 이후 새 글부터 틀(블록 순서) 검사
+STRUCT_LIMIT = 0.70          # 직전 5개 글과 블록 순서 유사도가 이 값 이상이면 실패
+
+
+def skeleton(p):
+    """글의 뼈대: 블록 종류 순서 (문단 연속은 하나로)."""
+    out = []
+    for b in p["body"]:
+        x = b if isinstance(b, str) and b.startswith("{") else ("p" if isinstance(b, str) else b.get("type"))
+        if not (out and out[-1] == x == "p"):
+            out.append(x)
+    return out
+
+
+def titles(p):
+    """블록 제목 틀 (키워드·제품명·숫자를 지운 why·checklist·features 제목)."""
+    out = set()
+    for b in p["body"]:
+        if isinstance(b, dict):
+            for k in ("title", "kicker", "big", "caption"):
+                t = b.get(k)
+                if t:
+                    for w in [p.get("keyword", ""), p.get("product", ""), p.get("model", "")]:
+                        if w:
+                            t = t.replace(w, "")
+                    t = re.sub(r"[0-9A-Za-z\-+]+", "#", t).strip()
+                    if len(t) >= 6:
+                        out.add(t)
+    return out
+
+
+def structure_check(posts, target):
+    from difflib import SequenceMatcher
+    p = posts[target]
+    if p["date"] < STRUCT_FROM:
+        return 0
+    order = sorted((q["date"], q.get("time", ""), s) for s, q in posts.items() if s != target
+                   and (q["date"], q.get("time", "")) <= (p["date"], p.get("time", "")))
+    recent = [s for *_, s in order[-5:]]
+    me, bad = skeleton(p), 0
+    for s in recent:
+        r = SequenceMatcher(None, me, skeleton(posts[s])).ratio()
+        if r >= STRUCT_LIMIT:
+            bad += 1
+            print(f"⚠️  틀 겹침 {target} ↔ {s}: 블록 순서 유사도 {r:.2f} (기준 {STRUCT_LIMIT} 미만)")
+    if recent:
+        prev = skeleton(posts[recent[-1]])
+        if me[:4] == prev[:4]:
+            bad += 1
+            print(f"⚠️  시작 4블록이 직전 글({recent[-1]})과 같아요: {' '.join(me[:4])}")
+        dup = titles(p) & set().union(*(titles(posts[s]) for s in recent[-3:]))
+        for t in sorted(dup):
+            bad += 1
+            print(f"⚠️  블록 제목 틀이 최근 글과 같아요: '{t}'")
+    print(f"뼈대 {target}: {' '.join(me)}")
+    return bad
+
+
 def main():
     posts = {f.stem: json.loads(f.read_text(encoding="utf-8")) for f in sorted(POSTS.glob("*.json"))
              if not f.name.startswith("_")}
@@ -70,6 +128,11 @@ def main():
         print(f"{'⚠️ ' if flag else 'OK '} {x} ↔ {y}: 5어절 겹침 {j:.3f}" + (f", 같은 문장 {len(same)}개" if same else ""))
         for s in sorted(same):
             print(f"     - {s}")
+    if target:
+        bad += structure_check(posts, target)
+    else:
+        for t in posts:
+            bad += structure_check(posts, t)
     layouts = [(p["date"], p.get("time", ""), p.get("layout", "?"), s) for s, p in posts.items()]
     recent = [l for *_, l, _ in sorted(layouts)[-3:]]
     print(f"최근 글 구성 유형(오래된→최신): {recent}")
