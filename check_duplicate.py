@@ -49,6 +49,26 @@ def similar_model(a, b):
     return n >= 6 and a2[: n - 2] == b2[: n - 2]
 
 
+AROUND_URL = "https://raw.githubusercontent.com/Jaeyeol8712/Transtool/main/scripts/connect_posts.py"
+
+
+def around_posts():
+    """자매 사이트 어라운드툴 추천 모음 글 (keyword·product·title). 못 받으면 빈 목록."""
+    import re, urllib.request
+    try:
+        s = urllib.request.urlopen(AROUND_URL, timeout=15).read().decode("utf-8")
+    except Exception as ex:
+        print(f"(어라운드툴 글 목록을 못 받아 건너뜀: {ex})")
+        return []
+    out = []
+    for part in re.split(r'''["']slug["']\s*:\s*''', s)[1:]:
+        g = lambda k: (re.search(r'''["']%s["']\s*:\s*["']([^"']+)''' % k, part) or [None, ""])[1]
+        slug = part.split(",")[0].strip().strip("\"'")
+        out.append({"slug": slug, "keyword": g("keyword"), "product": g("product"), "title": g("title"),
+                    "date": g("date"), "_site": "aroundtool"})
+    return out
+
+
 def main():
     if len(sys.argv) < 2:
         print(__doc__)
@@ -60,6 +80,9 @@ def main():
         p = json.loads(f.read_text(encoding="utf-8"))
         text = " ".join([p.get("keyword", ""), p.get("product", ""), p.get("title", ""), p.get("slug", "")])
         posts.append((p, models(text), name_words(" ".join([p.get("keyword", ""), p.get("product", "")]))))
+    for p in around_posts():
+        text = " ".join([p["keyword"], p["product"], p["title"], p["slug"]])
+        posts.append((p, models(text), name_words(" ".join([p["keyword"], p["product"]]))))
 
     found = False
     for kw in sys.argv[1:]:
@@ -82,7 +105,10 @@ def main():
             found = True
             print(f"  {kind}: {why}")
             print(f"     → 기존 글: {p['title']}")
-            print(f"       주소: posts/{p['slug']}.html  (올린 날 {p['date']})")
+            if p.get("_site") == "aroundtool":
+                print(f"       어라운드툴: https://aroundtool.com/shop-{p['slug']}.html  → 같은 키워드·각도 금지, 모델 번호·다른 쓰임새로")
+            else:
+                print(f"       주소: posts/{p['slug']}.html  (올린 날 {p['date']})")
     sys.exit(1 if found else 0)
 
 

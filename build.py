@@ -53,6 +53,14 @@ CATEGORIES = [
 ]
 CAT_NAME = {k: n for k, n, _ in CATEGORIES}
 CAT_DESC = {k: d for k, _, d in CATEGORIES}
+# 카테고리 페이지 맨 위 소개 (얇은 페이지 방지, 2~3문장)
+CAT_INTRO = {
+    "electronics": "모델 번호로 제조사 공식 사양을 찾아 용량·크기·무게·설치 조건을 표로 정리해요. 같은 시리즈 상위 모델 기능은 섞지 않고, 반입 폭이나 설치 키트처럼 놓치기 쉬운 점을 먼저 적어요.",
+    "living": "주방·욕실·수납처럼 매일 쓰는 물건을 구성·크기·관리 방법 중심으로 정리해요. 판매처 표기에만 있는 정보는 그렇다고 밝혀 둬요.",
+    "health": "영양제와 건강관리용품을 제품에 표시된 내용 그대로 정리해요. 효과를 단정하지 않고 섭취·사용 전 주의사항을 함께 적어요. 의약품이나 의학적 조언이 아니니 걱정되는 증상은 전문가와 상의하세요.",
+    "travel": "여행 상품의 일정·포함 사항·준비할 것을 한눈에 보이게 정리해요. 세부 일정과 포함 사항은 판매처 표기 기준이고, 출발 전 판매 페이지에서 다시 확인하는 것을 권해요.",
+}
+DAILY_MAX = 2  # 하루에 올리는 새 글 수 상한 (AGENTS.md 9절)
 RECENT = 5  # 홈의 각 묶음에 보여 줄 최근 글 수
 ACTIVE = set()  # 글이 1개 이상 있는 카테고리만 화면에 보여 줌 (빌드 때 채움)
 RSS_COUNT = 30
@@ -489,7 +497,8 @@ def category_html(key, posts):
     coll = {"@context": "https://schema.org", "@type": "CollectionPage", "name": f"{name} 추천",
             "description": CAT_DESC[key], "url": abs_url(path), "inLanguage": "ko-KR"}
     return page(f"{name} 추천 | {SITE_NAME}", CAT_DESC[key],
-                f"<h1 class='title'>{e(name)} <small>{len(posts)}</small></h1>{list_html(posts, '../')}",
+                f"<h1 class='title'>{e(name)} <small>{len(posts)}</small></h1>"
+                f"<p class='cat-intro'>{e(CAT_INTRO.get(key, CAT_DESC[key]))}</p>{list_html(posts, '../')}",
                 path, depth=1, current=key,
                 ld=(coll, breadcrumb([("홈", f"{SITE_URL}/"), (name, abs_url(path))]), item_list(posts)))
 
@@ -636,6 +645,11 @@ def main():
             raise SystemExit(f"{f.name}: category는 {list(CAT_NAME)} 중 하나여야 해요")
         posts.append(p)
     posts.sort(key=lambda p: (p["date"], p.get("time", "")), reverse=True)
+    # 발행 속도 제한: 2026-12-31부터 하루 최대 DAILY_MAX개 (몰아 올리기 방지)
+    from collections import Counter
+    over = {d: n for d, n in Counter(p["date"] for p in posts).items() if d >= "2026-12-31" and n > DAILY_MAX}
+    if over and "--force" not in sys.argv:
+        sys.exit(f"⛔ 하루 {DAILY_MAX}개 초과: {over} → 남는 글의 date를 다음 날로 미뤄 주세요 (AGENTS.md 9절)")
     ACTIVE.update(p["category"] for p in posts)
 
     w = lambda rel, s: (out / rel).write_text(s, encoding="utf-8")

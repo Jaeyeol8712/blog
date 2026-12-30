@@ -342,3 +342,5 @@ h3.sub::before{background:var(--accent);border-radius:2px}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+
+.cat-intro{font-size:15px;line-height:1.7;color:#555;margin:-4px 0 18px}
