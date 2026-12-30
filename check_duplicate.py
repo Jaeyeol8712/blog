@@ -46,7 +46,13 @@ def similar_model(a, b):
     if a2 == b2:
         return False
     n = min(len(a2), len(b2))
-    return n >= 6 and a2[: n - 2] == b2[: n - 2]
+    if n < 6:
+        return False
+    common = 0
+    while common < n and a2[common] == b2[common]:
+        common += 1
+    # 끝 2~3자(색상·연식 코드)만 다르면 비슷한 모델 (예: WD80H25THW ≈ WD80H25BHY)
+    return common >= max(6, n - 3)
 
 
 AROUND_URL = "https://raw.githubusercontent.com/Jaeyeol8712/Transtool/main/scripts/connect_posts.py"
