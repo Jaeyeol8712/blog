@@ -27,7 +27,8 @@ LOGO = "assets/brand/logo-512.png"
 OG_DEFAULT = "assets/brand/og-default.png"
 THEME = "#13233a"
 # 사이트 주소(끝에 / 없이). 개인 도메인을 연결하면 여기만 바꾸면 돼요.
-SITE_URL = "https://jaeyeol8712.github.io/blog"
+SITE_URL = "https://pickgam.com"
+CUSTOM_DOMAIN = "pickgam.com"  # GitHub Pages 개인 도메인 (docs/CNAME 자동 생성)
 AUTHOR = SITE_NAME
 
 # ── 검색엔진 인증 (값을 넣으면 모든 페이지 <head>에 자동으로 들어가요) ──
@@ -586,6 +587,8 @@ def main():
     if (ROOT / "assets").exists():
         shutil.copytree(ROOT / "assets", out / "assets", dirs_exist_ok=True)
     (out / ".nojekyll").write_text("")
+    if not preview and CUSTOM_DOMAIN:
+        (out / "CNAME").write_text(CUSTOM_DOMAIN + "\n")
 
     posts = []
     for f in sorted(POSTS.glob("*.json")):

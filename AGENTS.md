@@ -3,9 +3,10 @@
 > 이 문서는 사람이든 AI(Claude, 뮤즈 등)든 이 블로그에 글을 올리는 누구나 따르는 **단일 규칙서**다.
 > 규칙이 바뀌면 이 파일만 고친다.
 
-- 사이트: https://jaeyeol8712.github.io/blog/
+- 사이트: https://pickgam.com/ (개인 도메인, 가비아 DNS → GitHub Pages. 옛 주소 jaeyeol8712.github.io/blog/ 는 새 주소로 넘어간다)
 - 저장소: https://github.com/Jaeyeol8712/blog (브랜치 `main`, GitHub Pages는 `/docs` 폴더를 공개)
-- 루트 주소 `https://jaeyeol8712.github.io` 는 별도 저장소 `Jaeyeol8712/Jaeyeol8712.github.io` 가 맡는다. 검색엔진 소유확인 태그, `robots.txt`(사이트맵 위치), 블로그로 이동만 둔다. 글은 여기에 올리지 않는다. 다음(Daum) 인증 문구나 새 인증 태그는 이 저장소의 `index.html`·`robots.txt`에도 함께 넣는다.
+- `docs/CNAME`(pickgam.com)은 빌드가 자동으로 만든다. 지우지 않는다. 검색엔진 인증 태그는 `build.py`의 `VERIFY_META`, 다음 인증은 `DAUM_ROBOTS_LINE`(이제 루트 도메인이라 그대로 효과 있음).
+- 옛 루트 주소 `https://jaeyeol8712.github.io` 는 별도 저장소 `Jaeyeol8712/Jaeyeol8712.github.io` 가 맡고 pickgam.com으로 안내만 한다. 글은 여기에 올리지 않는다.
 - 블로그 성격: 네이버 쇼핑 커넥트 제휴 링크로 **제품을 추천하는 글**이 계속 쌓이는 블로그. 글쓴이는 제품을 직접 써 보지 않았고, **공식 사양을 근거로 정리**한다.
 
 ---
@@ -42,7 +43,7 @@
 | ⑥ 글 작성 | 6절 형식으로 `posts/<slug>.json` 작성. |
 | ⑦ 빌드·검사 | `python3 build.py` → `python3 check_similar.py <slug>` 가 OK인지 확인. ⚠️가 나오면 겹친 문장을 고쳐 다시 실행. |
 | ⑧ 확인 | 휴대폰 폭(390px)에서 글 전체를 열어 글자 넘침·사진·링크 2곳을 확인. |
-| ⑨ 올리기 | `git add -A` → 커밋 메시지 `글: <제목>` → `git push origin main`. 1~2분 뒤 `https://jaeyeol8712.github.io/blog/posts/<slug>.html` 이 열리는지 확인. |
+| ⑨ 올리기 | `git add -A` → 커밋 메시지 `글: <제목>` → `git push origin main`. 1~2분 뒤 `https://pickgam.com/posts/<slug>.html` 이 열리는지 확인. |
 | ⑩ 보고 | 사용자에게 제목, 카테고리, 구성 유형, 키워드 횟수, 조심한 부분을 짧게 알린다. |
 
 > `build.py`를 실행할 수 없는 환경이면 JSON과 사진만 올리고, 사용자에게 "빌드가 필요하다"고 알린다. `docs/` 안의 HTML을 손으로 고치지 않는다(빌드 때 덮어써진다).
