@@ -44,6 +44,20 @@ GTM_ID = "GTM-N2MNBJCB"
 GA4_ID = "G-49JZJE1SXN"  # 구매 상자 클릭을 GA4로 직접 보냄 (페이지뷰는 GTM이 담당)
 
 DISCLOSURE = "이 포스팅은 네이버 쇼핑 커넥트 활동의 일환으로, 판매 발생 시 수수료를 제공받습니다."
+# 제휴 프로그램별 대가성 문구 (글 JSON의 program 값, 없으면 naver)
+DISCLOSURES = {
+    "naver": DISCLOSURE,
+    "coupang": "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.",
+}
+
+
+def disclosure(p):
+    return DISCLOSURES.get(p.get("program", "naver"), DISCLOSURE)
+
+
+def link_host(p):
+    from urllib.parse import urlparse
+    return urlparse(p.get("link", "")).netloc or "naver.me"
 CTA_TEXT = "제품 자세히 알아보기 >>"
 # 카테고리: (글 JSON의 category 값, 화면 이름, 설명). 늘릴 때는 여기에 한 줄 추가.
 CATEGORIES = [
@@ -62,6 +76,7 @@ CAT_INTRO = {
     "travel": "여행 상품의 일정·포함 사항·준비할 것을 한눈에 보이게 정리해요. 세부 일정과 포함 사항은 판매처 표기 기준이고, 출발 전 판매 페이지에서 다시 확인하는 것을 권해요.",
 }
 DAILY_MAX = 2  # 하루에 올리는 새 글 수 상한 (AGENTS.md 9절)
+DAILY_MAX_EXCEPT = {"2026-12-31": 3}  # 사용자가 허락한 날만 예외
 RECENT = 5  # 홈의 각 묶음에 보여 줄 최근 글 수
 ACTIVE = set()  # 글이 1개 이상 있는 카테고리만 화면에 보여 줌 (빌드 때 채움)
 RSS_COUNT = 30
@@ -122,8 +137,8 @@ def card(p):
         f"<a class='pcard' href='{e(p['link'])}' target='_blank' rel='sponsored nofollow noopener'>"
         f"<div class='pcard-img'>{img}</div>"
         f"<div class='pcard-body'><b>{e(p['product'])}</b>"
-        f"<span>{e(p.get('seller', ''))}</span><em>naver.me</em></div>"
-        f"<span class='pcard-btn'>판매 페이지에서 확인하기 ›</span></a>"
+        f"<span>{e(p.get('seller', ''))}</span><em>{e(link_host(p))}</em></div>"
+        f"<span class='pcard-btn'>{'제품 자세히 보기' if p.get('program') == 'coupang' else '판매 페이지에서 확인하기'} ›</span></a>"
     )
 
 
@@ -177,10 +192,13 @@ def prepare_body(p):
     return body
 
 
-def toc_html(body):
+def toc_html(body, style="list"):
     hs = [b for b in body if isinstance(b, dict) and b.get("type") == "h3"]
-    if len(hs) < 3:
+    if len(hs) < 3 or style == "none":
         return ""
+    if style == "chips":
+        items = "".join(f"<a href='#s{b['_n']}'>{e(b['text'])}</a>" for b in hs)
+        return f"<nav class='toc-chips' aria-label='목차'>{items}</nav>"
     items = "".join(f"<li><a href='#s{b['_n']}'><span>{b['_n']:02d}</span>{e(b['text'])}</a></li>" for b in hs)
     return f"<nav class='toc' aria-label='목차'><b>이 글의 순서</b><ol>{items}</ol></nav>"
 
@@ -312,7 +330,7 @@ def page(title, desc, body, path, depth=0, current="__none__", og_type="website"
 <meta name="twitter:description" content="{e(desc)}">
 {extra_head}
 <link rel="alternate" type="application/rss+xml" title="{e(SITE_NAME)}" href="{SITE_URL}/rss.xml">
-<link rel="stylesheet" href="{up}style.css?v=20261231">
+<link rel="stylesheet" href="{up}style.css?v=20261231c">
 {''.join(jsonld(x) for x in ld)}
 </head>
 <body class="{'home' if current == 'home' else 'sub'}">{gtm_body()}<header class="top">{cover if current == 'home' else f'<a class="logo" href="{up}index.html"><img src="{SITE_URL}/assets/brand/favicon-48.png" alt="" width="24" height="24">{SITE_NAME}</a>'}<div class="navrow">{nav(up, current)}<div class="navr"><a href="{up}rss.xml">RSS</a><span>|</span><a href="{up}sitemap.xml">사이트맵</a></div></div></header>
@@ -347,7 +365,9 @@ def answer_html(p):
     if not p.get("answer"):
         return ""
     facts = "".join(f"<li>{e(f)}</li>" for f in p.get("facts", []))
-    return (f"<div class='answer'><p class='answer-q'>한 줄 답</p><p class='answer-a'>{e(p['answer'])}</p>"
+    st = p.get("look", {}).get("answer", "box")
+    label = {"box": "한 줄 답", "card": "먼저 결론", "line": "짧게 답하면"}.get(st, "한 줄 답")
+    return (f"<div class='answer answer-{e(st)}'><p class='answer-q'>{label}</p><p class='answer-a'>{e(p['answer'])}</p>"
             + (f"<ul>{facts}</ul>" if facts else "") + "</div>")
 
 
@@ -366,7 +386,8 @@ def sources_html(p):
 def post_html(p):
     blocks = prepare_body(p)
     body = "".join(block(b, p) for b in blocks)
-    toc = toc_html(blocks)
+    look = p.get("look", {})
+    toc = toc_html(blocks, look.get("toc", "list"))
     cat = p["category"]
     updated = p.get("updated", p["date"])
     date_line = e(p["date"]) + (f" · 수정 {e(updated)}" if updated != p["date"] else "")
@@ -375,11 +396,11 @@ def post_html(p):
         f"<a class='cat-label' href='../category/{e(cat)}.html'>{e(CAT_NAME[cat])}</a>"
         f"<h1 class='title'>{e(p['title'])}</h1>"
         f"<div class='meta'><time datetime='{e(p['date'])}'>{date_line}</time></div>"
-        f"<div class='notice'>“{DISCLOSURE}”</div>"
+        f"<div class='notice'>“{disclosure(p)}”</div>"
         f"<h2 class='headline'>{e(p.get('headline', p['title']))}</h2>"
         + answer_html(p) +
         f"{toc}{body}" + sources_html(p) +
-        f"<div class='notice end'>{DISCLOSURE}</div>"
+        f"<div class='notice end'>{disclosure(p)}</div>"
         "</article>"
     )
     path = f"posts/{p['slug']}.html"
@@ -544,7 +565,7 @@ def notfound_html():
     # 404는 검색 결과에 나오지 않게, 경로는 절대 주소로
     return (html_.replace('<meta name="robots" content="index,follow,max-image-preview:large">',
                           '<meta name="robots" content="noindex">')
-                 .replace('href="style.css?v=20261231"', f'href="{SITE_URL}/style.css?v=20261231"')
+                 .replace('href="style.css?v=20261231c"', f'href="{SITE_URL}/style.css?v=20261231c"')
                  .replace("href='index.html'", f"href='{SITE_URL}/'")
                  .replace("href='category/", f"href='{SITE_URL}/category/")
                  .replace("href='all.html'", f"href='{SITE_URL}/all.html'")
@@ -631,8 +652,9 @@ def gtm_head():
             "var pl=a.classList.contains('cta-link')?'red_link':t.closest('.pcard-btn')?'button':t.closest('.pcard-img')?'image':'card_text';"
             "var all=[].slice.call(document.querySelectorAll('.cta-box'));"
             "var d={link_url:a.href,link_place:pl,cta_index:all.indexOf(box)+1,page_slug:location.pathname};"
-            "window.dataLayer=window.dataLayer||[];dataLayer.push(Object.assign({event:'affiliate_click'},d));"
-            "if(window.gtag)gtag('event','affiliate_click',Object.assign({transport_type:'beacon'},d));},true);</script>"
+            "var ev=/coupang\\.com/.test(a.href)?'coupang_click':'affiliate_click';"
+            "window.dataLayer=window.dataLayer||[];dataLayer.push(Object.assign({event:ev},d));"
+            "if(window.gtag)gtag('event',ev,Object.assign({transport_type:'beacon'},d));},true);</script>"
             # GA4 직접 연결: 페이지뷰는 보내지 않음(GTM의 GA4 태그가 이미 보냄 → 중복 방지)
             + (f"<script async src='https://www.googletagmanager.com/gtag/js?id={GA4_ID}'></script>"
                "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
@@ -711,7 +733,7 @@ def main():
     posts.sort(key=lambda p: (p["date"], p.get("time", "")), reverse=True)
     # 발행 속도 제한: 2026-12-31부터 하루 최대 DAILY_MAX개 (몰아 올리기 방지)
     from collections import Counter
-    over = {d: n for d, n in Counter(p["date"] for p in posts).items() if d >= "2026-12-31" and n > DAILY_MAX}
+    over = {d: n for d, n in Counter(p["date"] for p in posts).items() if d >= "2026-12-31" and n > DAILY_MAX_EXCEPT.get(d, DAILY_MAX)}
     if over and "--force" not in sys.argv:
         sys.exit(f"⛔ 하루 {DAILY_MAX}개 초과: {over} → 남는 글의 date를 다음 날로 미뤄 주세요 (AGENTS.md 9절)")
     ACTIVE.update(p["category"] for p in posts)

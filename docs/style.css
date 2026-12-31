@@ -349,3 +349,8 @@ h3.sub::before{background:var(--accent);border-radius:2px}
 .answer ul{margin:10px 0 0;padding-left:18px;font-size:15px;line-height:1.7}
 .sources{border-top:1px solid #e3e6ec;margin-top:34px;padding-top:6px;font-size:14px;color:#5e6574}
 .sources .src-h{font-size:16px;color:#1b1f27;margin:12px 0 6px}.sources ul{padding-left:18px;margin:0 0 8px}.sources a{color:#1D4ED8}
+.post mark{background:linear-gradient(transparent 52%,#fff176 52%);color:inherit;padding:0 2px;font-weight:700}
+.answer-card{background:#1b1f27;border:0;color:#fff}.answer-card .answer-q{color:#ffd54f}.answer-card .answer-a{color:#fff}.answer-card ul{color:#d8dbe2}
+.answer-line{background:none;border-left:0;border-top:3px solid #d91f26;border-bottom:1px solid #e3e6ec;border-radius:0;padding:14px 2px}
+.answer-line .answer-a{font-size:19px}
+.toc-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px}.toc-chips a{font-size:14px;padding:8px 12px;border-radius:999px;background:#f1f3f7;color:#1b1f27;text-decoration:none;line-height:1.3}

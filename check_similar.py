@@ -107,6 +107,10 @@ def structure_check(posts, target):
         if me[:4] == prev[:4]:
             bad += 1
             print(f"⚠️  시작 4블록이 직전 글({recent[-1]})과 같아요: {' '.join(me[:4])}")
+        lk = lambda q: (q.get("look", {}).get("answer", "box"), q.get("look", {}).get("toc", "list"))
+        if lk(p) == lk(posts[recent[-1]]):
+            bad += 1
+            print(f"⚠️  화면 모양(look: 한 줄 답·목차)이 직전 글({recent[-1]})과 같아요: {lk(p)} → answer(box/card/line)·toc(list/chips/none)를 바꾸세요")
         dup = titles(p) & set().union(*(titles(posts[s]) for s in recent[-3:]))
         for t in sorted(dup):
             bad += 1
