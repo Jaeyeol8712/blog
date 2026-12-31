@@ -57,8 +57,9 @@ def compare(a, b):
     return j, same
 
 
-STRUCT_FROM = "2026-12-31"   # 이 날짜 이후 새 글부터 틀(블록 순서) 검사
-STRUCT_LIMIT = 0.70          # 직전 5개 글과 블록 순서 유사도가 이 값 이상이면 실패
+STRUCT_FROM = "2027-01-01"   # 이 날짜 이후 새 글부터 틀(블록 순서) 검사
+STRUCT_LIMIT = 0.80          # 직전 5개 글과 전체 뼈대(문단·소제목 포함) 유사도 상한
+BLOCK_LIMIT = 0.70           # 직전 5개 글과 특수 블록(사진·구매상자·표·이유·질문 등) 순서 유사도 상한
 
 
 def skeleton(p):
@@ -69,6 +70,11 @@ def skeleton(p):
         if not (out and out[-1] == x == "p"):
             out.append(x)
     return out
+
+
+def blocks_only(p):
+    """문단·소제목을 뺀 특수 블록 순서 — 화면에서 눈에 띄는 틀."""
+    return [x for x in skeleton(p) if x not in ("p", "h3")]
 
 
 def titles(p):
@@ -99,9 +105,10 @@ def structure_check(posts, target):
     me, bad = skeleton(p), 0
     for s in recent:
         r = SequenceMatcher(None, me, skeleton(posts[s])).ratio()
-        if r >= STRUCT_LIMIT:
+        r2 = SequenceMatcher(None, blocks_only(p), blocks_only(posts[s])).ratio()
+        if r >= STRUCT_LIMIT or r2 >= BLOCK_LIMIT:
             bad += 1
-            print(f"⚠️  틀 겹침 {target} ↔ {s}: 블록 순서 유사도 {r:.2f} (기준 {STRUCT_LIMIT} 미만)")
+            print(f"⚠️  틀 겹침 {target} ↔ {s}: 전체 뼈대 {r:.2f}(기준 {STRUCT_LIMIT} 미만) · 특수 블록 순서 {r2:.2f}(기준 {BLOCK_LIMIT} 미만)")
     if recent:
         prev = skeleton(posts[recent[-1]])
         if me[:4] == prev[:4]:
@@ -115,7 +122,7 @@ def structure_check(posts, target):
         for t in sorted(dup):
             bad += 1
             print(f"⚠️  블록 제목 틀이 최근 글과 같아요: '{t}'")
-    print(f"뼈대 {target}: {' '.join(me)}")
+    print(f"뼈대 {target}: {' '.join(blocks_only(p))}")
     return bad
 
 

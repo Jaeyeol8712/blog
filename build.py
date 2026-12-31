@@ -733,7 +733,7 @@ def main():
     posts.sort(key=lambda p: (p["date"], p.get("time", "")), reverse=True)
     # 발행 속도 제한: 2026-12-31부터 하루 최대 DAILY_MAX개 (몰아 올리기 방지)
     from collections import Counter
-    over = {d: n for d, n in Counter(p["date"] for p in posts).items() if d >= "2026-12-31" and n > DAILY_MAX_EXCEPT.get(d, DAILY_MAX)}
+    over = {d: n for d, n in Counter(p["date"] for p in posts).items() if d >= "2026-12-31" and n > DAILY_MAX_EXCEPT.get(d, 3 if d >= "2027-01-01" else DAILY_MAX)}
     if over and "--force" not in sys.argv:
         sys.exit(f"⛔ 하루 {DAILY_MAX}개 초과: {over} → 남는 글의 date를 다음 날로 미뤄 주세요 (AGENTS.md 9절)")
     ACTIVE.update(p["category"] for p in posts)

@@ -52,7 +52,11 @@ def similar_model(a, b):
     while common < n and a2[common] == b2[common]:
         common += 1
     # 끝 2~3자(색상·연식 코드)만 다르면 비슷한 모델 (예: WD80H25THW ≈ WD80H25BHY)
-    return common >= max(6, n - 3)
+    if common >= max(6, n - 3):
+        return True
+    # 같은 시리즈 다른 용량 (예: WD90H25BHW ≈ WD80H25BHY): 같은 글자 수, 앞 2자 같고 75% 이상 같은 글자
+    from difflib import SequenceMatcher
+    return len(a2) == len(b2) and a2[:2] == b2[:2] and SequenceMatcher(None, a2, b2).ratio() >= 0.75
 
 
 AROUND_URL = "https://raw.githubusercontent.com/Jaeyeol8712/Transtool/main/scripts/connect_posts.py"
