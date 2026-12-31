@@ -244,6 +244,20 @@ def block(b, p):
                         for i, (h, d) in enumerate(b["items"], 1))
         kick = f"<p class='why-kick'>{e(b['kicker'])}</p>" if b.get("kicker") else ""
         return f"<section class='why'>{kick}<h3 class='why-title'>{e(b['title'])}</h3><ol>{items}</ol></section>"
+    if t == "calc":
+        # 직접 해 보는 도구(AEO/GEO 클릭 유도): 숫자를 넣으면 기준과 비교해 결과를 보여 줌
+        # inputs: [{"label","unit","need": 기준값, "op": ">=" 또는 "<="}]
+        rows = "".join(
+            f"<label class='calc-row'><span>{e(x['label'])}</span>"
+            f"<input type='number' inputmode='decimal' data-need='{e(str(x['need']))}' data-op='{e(x.get('op', '>='))}' "
+            f"data-label='{e(x['label'])}' data-unit='{e(x.get('unit', ''))}' aria-label='{e(x['label'])}'>"
+            f"<em>{e(x.get('unit', ''))}</em><small>기준 {e(x.get('op', '>=').replace('>=', '≥ ').replace('<=', '≤ '))}{e(str(x['need']))}{e(x.get('unit', ''))}</small></label>"
+            for x in b["inputs"])
+        return (f"<section class='calc' data-ok='{e(b.get('ok', '모든 기준을 충족해요.'))}'>"
+                f"<p class='calc-kick'>{e(SITE_NAME)} 직접 확인</p><h3 class='calc-title'>{e(b['title'])}</h3>"
+                f"<p class='calc-desc'>{e(b.get('desc', '우리 집 숫자를 넣어 보세요.'))}</p>{rows}"
+                f"<button type='button' class='calc-btn'>확인하기</button><p class='calc-out' role='status'></p>"
+                f"<p class='calc-note'>{e(b.get('note', '공식 사양 기준이며, 실제 설치 가능 여부는 설치 기사 확인이 필요해요.'))}</p></section>")
     if t == "tip":
         return f"<aside class='tip tip-{e(b.get('color', 'blue'))}'><span aria-hidden='true'>{b.get('emoji', '💡')}</span><p>{b['text']}</p></aside>"
     if t == "fit":
@@ -330,12 +344,12 @@ def page(title, desc, body, path, depth=0, current="__none__", og_type="website"
 <meta name="twitter:description" content="{e(desc)}">
 {extra_head}
 <link rel="alternate" type="application/rss+xml" title="{e(SITE_NAME)}" href="{SITE_URL}/rss.xml">
-<link rel="stylesheet" href="{up}style.css?v=20261231c">
+<link rel="stylesheet" href="{up}style.css?v=20261231d">
 {''.join(jsonld(x) for x in ld)}
 </head>
 <body class="{'home' if current == 'home' else 'sub'}">{gtm_body()}<header class="top">{cover if current == 'home' else f'<a class="logo" href="{up}index.html"><img src="{SITE_URL}/assets/brand/favicon-48.png" alt="" width="24" height="24">{SITE_NAME}</a>'}<div class="navrow">{nav(up, current)}<div class="navr"><a href="{up}rss.xml">RSS</a><span>|</span><a href="{up}sitemap.xml">사이트맵</a></div></div></header>
 <main>{body}</main>
-<footer class="foot">© {SITE_NAME} · <a href="{up}editorial.html">작성 기준</a> · <a href="{up}privacy.html">개인정보 처리 안내</a> · <a href="{up}rss.xml">RSS</a></footer></body></html>"""
+{CALC_JS if "class='calc'" in body else ""}<footer class="foot">© {SITE_NAME} · <a href="{up}editorial.html">작성 기준</a> · <a href="{up}privacy.html">개인정보 처리 안내</a> · <a href="{up}rss.xml">RSS</a></footer></body></html>"""
 
 
 def og_image(p):
@@ -565,7 +579,7 @@ def notfound_html():
     # 404는 검색 결과에 나오지 않게, 경로는 절대 주소로
     return (html_.replace('<meta name="robots" content="index,follow,max-image-preview:large">',
                           '<meta name="robots" content="noindex">')
-                 .replace('href="style.css?v=20261231c"', f'href="{SITE_URL}/style.css?v=20261231c"')
+                 .replace('href="style.css?v=20261231d"', f'href="{SITE_URL}/style.css?v=20261231d"')
                  .replace("href='index.html'", f"href='{SITE_URL}/'")
                  .replace("href='category/", f"href='{SITE_URL}/category/")
                  .replace("href='all.html'", f"href='{SITE_URL}/all.html'")
@@ -659,6 +673,17 @@ def gtm_head():
             + (f"<script async src='https://www.googletagmanager.com/gtag/js?id={GA4_ID}'></script>"
                "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
                f"gtag('js',new Date());gtag('config','{GA4_ID}',{{send_page_view:false}});</script>" if GA4_ID else ""))
+
+
+CALC_JS = ("<script>document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('.calc-btn');if(!b)return;"
+ "var box=b.closest('.calc'),out=box.querySelector('.calc-out'),bad=[],miss=0;"
+ "box.querySelectorAll('input').forEach(function(i){var v=parseFloat(i.value),n=parseFloat(i.dataset.need);"
+ "if(isNaN(v)){miss++;return}var ok=i.dataset.op==='<='?v<=n:v>=n;if(!ok)bad.push(i.dataset.label+' '+v+i.dataset.unit+' (기준 '+n+i.dataset.unit+')')});"
+ "if(miss){out.textContent='숫자를 모두 넣어 주세요.';out.className='calc-out';return}"
+ "if(bad.length){out.textContent='확인이 필요해요: '+bad.join(', ');out.className='calc-out calc-ng'}"
+ "else{out.textContent=box.dataset.ok;out.className='calc-out calc-ok'}"
+ "window.dataLayer=window.dataLayer||[];dataLayer.push({event:'tool_use',tool_result:bad.length?'ng':'ok',page_slug:location.pathname});"
+ "if(window.gtag)gtag('event','tool_use',{tool_result:bad.length?'ng':'ok',page_slug:location.pathname});});</script>")
 
 
 def gtm_body():
