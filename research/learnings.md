@@ -1,5 +1,7 @@
 # 상위 글 학습 노트 — SEO · GEO · AEO
 
+> 대표가 보는 정리본은 구글 시트 "픽 감별사 SEO·AEO·GEO 학습표"(https://docs.google.com/spreadsheets/d/18WMerbXfNeLb7po5SCxxBJ8g7PjyAGnL_gaUkFZNAr8/edit). 이 파일은 저장소 사본이며, 둘 다 갱신한다.
+
 - **원자료**: `serp/<날짜>-<slug>.json` (하루 1개, 구글 1~3위 + AI 개요)
 - **이 파일**: 원자료에서 뽑은 특징을 SEO·AEO·GEO로 나눠 모은 곳. 근거 칸에 확인 횟수와 날짜를 적는다.
 - **결론 시점**: 분석 7개가 쌓이면(1/7 무렵) 2회 이상 확인된 것만 골라 `AGENTS.md`(11·12절)와 `build.py` 기본값에 반영하고, 그 뒤 기존 글 보강을 다시 시작한다. 그전까지 기존 글 보강은 멈춘다(대표 지시 2027-01-01).
