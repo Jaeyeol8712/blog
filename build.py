@@ -305,8 +305,7 @@ def page(title, desc, body, path, depth=0, current="__none__", og_type="website"
     up = "../" * depth
     og_title = og_title or title
     og_image = og_image or OG_DEFAULT
-    cover = (f"<div class='cover'><h1><a href='{SITE_URL}/'><img src='{SITE_URL}/assets/brand/logo-512.png' alt='' width='44' height='44'>"
-             f"{e(SITE_NAME)}</a></h1><p>{e(SITE_DESC)}</p></div>")
+    cover = hero_html() if current == "home" else ""
     url = abs_url(path) if path != "index.html" else f"{SITE_URL}/"
     verify = "".join(f'<meta name="{k}" content="{e(v)}">' for k, v in VERIFY_META.items() if v)
     img = ""
@@ -344,7 +343,7 @@ def page(title, desc, body, path, depth=0, current="__none__", og_type="website"
 <meta name="twitter:description" content="{e(desc)}">
 {extra_head}
 <link rel="alternate" type="application/rss+xml" title="{e(SITE_NAME)}" href="{SITE_URL}/rss.xml">
-<link rel="stylesheet" href="{up}style.css?v=20270101a">
+<link rel="stylesheet" href="{up}style.css?v=20270101b">
 {''.join(jsonld(x) for x in ld)}
 </head>
 <body class="{'home' if current == 'home' else 'sub'}">{gtm_body()}<header class="top">{cover if current == 'home' else f'<a class="logo" href="{up}index.html"><img src="{SITE_URL}/assets/brand/favicon-48.png" alt="" width="24" height="24">{SITE_NAME}</a>'}<div class="navrow">{nav(up, current)}<div class="navr"><a href="{up}rss.xml">RSS</a><span>|</span><a href="{up}sitemap.xml">사이트맵</a></div></div></header>
@@ -457,6 +456,40 @@ def post_html(p):
                 og_image=og_image(p), extra_head=extra, ld=(ld_post, crumbs) + extra_ld)
 
 
+# 홈 첫 장면(2027-01-01 대표 확정 시안): 제품을 실제 크기 비율대로 세운다. (slug, 이름, 사진, 폭, 높이, 깊이 mm) — 글의 specs와 같은 값만 쓴다
+HERO = [("s836mrq112", "LG 디오스 832L", "assets/home/s836mrq112.jpg", 913, 1790, 913),
+        ("wd80h25bhy", "비스포크 AI 콤보", "assets/home/wd80h25bhy.jpg", 686, 1110, 875)]
+
+
+def hero_html():
+    cm = lambda mm: f"{mm / 10:g}cm"
+    items = "".join(
+        f"<a class='hm-it' href='posts/{s}.html' style='--w:{w};--h:{h}'>"
+        f"<span class='hm-box'><span class='hm-v'><b><span class='sr-only'>높이 </span>{cm(h)}</b></span>"
+        f"<img src='{img}' alt=''{wh(img)}></span>"
+        f"<span class='hm-cap'><b>{e(n)}</b>폭 {cm(w)}<br>깊이 {cm(d)}</span></a>"
+        for s, n, img, w, h, d in HERO)
+    return (f"<div class='hm'><div class='hm-in'><div class='hm-bar'><h1><a href='{SITE_URL}/'>"
+            f"<img src='{SITE_URL}/assets/brand/logo-512.png' alt='' width='32' height='32'>{e(SITE_NAME)}</a></h1>"
+            "<a class='hm-s' href='#q' aria-label='글 검색'><svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round' aria-hidden='true'><circle cx='10.5' cy='10.5' r='7'/><path d='M16 16l5.5 5.5'/></svg></a></div>"
+            f"<div class='hm-txt'><p class='hm-h'>사기 전에<br>우리 집부터 재세요</p><p class='hm-d'>{e(SITE_DESC)}</p></div>"
+            f"<div class='hm-line'>{items}</div></div></div>"
+            "<a class='hm-go' href='category/electronics.html'><span>전자제품 모두 보기<svg width='11' height='18' viewBox='0 0 11 18' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round' aria-hidden='true'><path d='M2 2l7 7-7 7'/></svg></span></a>")
+
+
+def num_list(posts):
+    """홈 '새 글': 제품마다 숫자 하나를 크게. 글 JSON의 home(name·num·unit·label)이 없으면 이름만 보인다."""
+    out = []
+    for p in posts:
+        h = p.get("home") or {}
+        pic = f"<img src='{e(img_src(img_path(p)))}' alt='' loading='lazy' width='76' height='76'>" if p.get("image") else "<span></span>"
+        num = (f"<span class='hm-n'><i>{e(h['num'])}</i><em>{e(h.get('unit', ''))}</em><small>{e(h.get('label', ''))}</small></span>"
+               if h.get("num") else "")
+        out.append(f"<li><a href='posts/{e(p['slug'])}.html'>{pic}<span class='hm-t'><b>{e(h.get('name') or p['product'])}</b>"
+                   f"<small>{e(p.get('model') or kdate(p['date']))}</small></span>{num}</a></li>")
+    return f"<ul class='hm-list'>{''.join(out)}</ul>"
+
+
 def list_html(posts, up):
     if not posts:
         return "<p class='empty'>아직 글이 없어요.</p>"
@@ -481,37 +514,9 @@ def item_list(posts):
                                  "name": p["title"]} for i, p in enumerate(posts, 1)]}
 
 
-def excerpt(p, n):
-    text = p.get("desc") or " ".join(strip_tags(b) for b in p["body"] if isinstance(b, str) and not b.startswith("{"))
-    return text if len(text) <= n else text[:n].rstrip() + "…"
-
-
 def kdate(d):
     y, m, dd = d.split("-")
     return f"{y}. {int(m)}. {int(dd)}."
-
-
-def mag_item(p, kind):
-    """kind: lead(사진 없이 긴 요약) / text(사진 없이) / left(사진 왼쪽) / right(사진 오른쪽)"""
-    href = f"posts/{e(p['slug'])}.html"
-    thumb = (f"<a class='mag-thumb' href='{href}' tabindex='-1'><img src='{e(img_src(img_path(p)))}' alt='{e(p['product'])}'"
-             f" loading='lazy' width='90' height='90'></a>") if p.get("image") and kind in ("left", "right") else ""
-    n = {"lead": 190, "text": 90}.get(kind, 70)
-    txt = (f"<div class='mag-txt'><h3><a href='{href}'>{e(p['title'])}</a></h3>"
-           f"<p>{e(excerpt(p, n))}</p><time datetime='{e(p['date'])}'>{kdate(p['date'])}</time></div>")
-    return f"<div class='mag-item mag-{kind}'>" + (thumb + txt if kind == "left" else txt + thumb) + "</div>"
-
-
-def magazine(posts):
-    if not posts:
-        return "<p class='empty'>첫 글을 준비하고 있어요.</p>"
-    if len(posts) < 3:  # 글이 적을 때는 사진 있는 줄로만
-        return "<div class='mag mag-few'>" + "".join(mag_item(p, "right") for p in posts) + "</div>"
-    c1 = [mag_item(posts[0], "lead")]
-    c2 = [mag_item(posts[1], "text")] + [mag_item(p, "left") for p in posts[2:4]]
-    c3 = [mag_item(p, "right") for p in posts[4:7]]
-    cols = [c for c in (c1, c2, c3) if c]
-    return ("<div class='mag'>" + "".join(f"<div class='mag-col'>{''.join(c)}</div>" for c in cols) + "</div>")
 
 
 def profile(posts):
@@ -542,7 +547,7 @@ def search_json(posts):
 
 
 def index_html(posts):
-    secs = ["<h2 class='sr-only'>최근 글</h2>", magazine(posts)]
+    secs = ["<h2 class='sr-only'>최근 글</h2>", num_list(posts[:6])]
     secs += [section(name, [p for p in posts if p["category"] == key], f"category/{key}.html")
              for key, name, _ in CATEGORIES if key in ACTIVE]
     secs.append(profile(posts))
@@ -550,7 +555,7 @@ def index_html(posts):
             "url": f"{SITE_URL}/", "inLanguage": "ko-KR", "description": SITE_DESC, "publisher": org()}
     organization = {"@context": "https://schema.org", **org()}
     return page(HOME_TITLE, SITE_DESC, "".join(secs), "index.html", current="home", og_image=OG_DEFAULT,
-                og_title=SITE_NAME, ld=(site, organization, item_list(posts[:RECENT])))
+                og_title=SITE_NAME, extra_head='<link rel="preload" href="assets/fonts/black-han-sans-sub.woff2" as="font" type="font/woff2" crossorigin>', ld=(site, organization, item_list(posts[:RECENT])))
 
 
 def all_html(posts):
@@ -579,7 +584,7 @@ def notfound_html():
     # 404는 검색 결과에 나오지 않게, 경로는 절대 주소로
     return (html_.replace('<meta name="robots" content="index,follow,max-image-preview:large">',
                           '<meta name="robots" content="noindex">')
-                 .replace('href="style.css?v=20270101a"', f'href="{SITE_URL}/style.css?v=20270101a"')
+                 .replace('href="style.css?v=20270101b"', f'href="{SITE_URL}/style.css?v=20270101b"')
                  .replace("href='index.html'", f"href='{SITE_URL}/'")
                  .replace("href='category/", f"href='{SITE_URL}/category/")
                  .replace("href='all.html'", f"href='{SITE_URL}/all.html'")
@@ -782,6 +787,9 @@ def main():
     w = lambda rel, s: (out / rel).write_text(s, encoding="utf-8")
     for p in posts:
         w(f"posts/{p['slug']}.html", post_html(p))
+    for p in posts[:6]:
+        if not (p.get("home") or {}).get("num"):
+            print(f"⚠️ {p['slug']}: home(첫 화면 숫자)이 없어요 → AGENTS.md 6절 표의 home 줄대로 넣어 주세요")
     w("index.html", index_html(posts))
     w("all.html", all_html(posts))
     for key, _, _ in CATEGORIES:

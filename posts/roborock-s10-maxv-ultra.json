@@ -1,4 +1,5 @@
 {
+  "home": {"name": "로보락 로봇청소기", "num": "7.95", "unit": "cm", "label": "본체 높이"},
   "slug": "roborock-s10-maxv-ultra",
   "layout": "E",
   "date": "2026-12-31",

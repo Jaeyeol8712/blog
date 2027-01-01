@@ -1,4 +1,5 @@
 {
+  "home": {"name": "넥필 목 견인기", "num": "2.7", "unit": "kg", "label": "무게"},
   "slug": "neckfeel-mdm-3577",
   "layout": "A",
   "date": "2026-12-16",
