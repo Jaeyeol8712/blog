@@ -362,3 +362,27 @@ h3.sub::before{background:var(--accent);border-radius:2px}
 .calc-btn{width:100%;min-height:48px;margin-top:10px;border:0;border-radius:10px;background:#1b1f27;color:#fff;font-size:16px;font-weight:800}
 .calc-out{margin:12px 0 0;font-weight:700;font-size:15px;line-height:1.5}.calc-ok{color:#0b7a5f}.calc-ng{color:#c2410c}
 .calc-note{font-size:12px;color:#8a90a0;margin:10px 0 0}
+
+/* ── 읽기·누르기 다듬기 (2027-01-01): 글자 대비 4.5:1 이상, 작은 글자 14px, 누르는 자리 44px ── */
+.foot a,.title small{color:var(--faint)}
+.feeds span{color:var(--faint)}
+.pcard-body span{color:var(--muted);font-size:14px}
+.pcard-body em{color:#08703a;font-size:14px}
+.fit-y h4{color:#1b7544}
+.calc-row small,.calc-note{color:var(--faint);font-size:14px}
+.list em,.list span,.mag-txt p,.mag-txt time,.more,.prof span,.act ul,.feeds,.foot,.meta,.notice,figcaption,.sub-no,.toc b,.answer-q,.calc-kick,.home .cats a,#qres a,#qres .none{font-size:14px}
+.tbl-note{font-size:14px!important}
+.why-kick{font-size:14px!important}
+.post .cat-label{font-size:14px}
+.tbl table,.tbl thead th{font-size:14px}
+.search input{font-size:16px;min-height:44px}
+.search-ico{top:7px}
+.logo{min-height:44px}
+.more,.foot a,.feeds a{display:inline-flex;align-items:center;min-height:44px}
+.sec-head{align-items:center;padding-bottom:0}
+.act li{display:flex;align-items:center;gap:4px;min-height:40px}.act ul a{padding:8px 0}
+.feeds{align-items:center}
+@media(max-width:520px){.tbl:not(.specs) table,.tbl:not(.specs) thead th{font-size:13.5px}}
+.toc-chips a{display:inline-flex;align-items:center;min-height:44px}
+.toc-chips a:active,.cats a:active,.more:active{opacity:.7}
+@media(hover:none){.cta-box .pcard:hover{transform:none}}
