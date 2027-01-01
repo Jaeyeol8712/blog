@@ -729,11 +729,27 @@ def privacy_html():
     return page(f"개인정보 처리 안내 | {SITE_NAME}", f"{SITE_NAME} 개인정보 처리 안내", body, "privacy.html")
 
 
+def legal_gate():
+    """법률 점검: 새 글에 ⛔가 있으면 빌드를 멈춘다. (AGENTS.md 14절, --force 로 건너뛰지 않음)"""
+    import legal_check
+    stop = []
+    for f in sorted(POSTS.glob("*.json")):
+        p = json.loads(f.read_text(encoding="utf-8"))
+        if f.name.startswith("_") or p.get("date", "") < "2027-01-01":
+            continue
+        rows = legal_check.check(f)
+        stop += [f"  {f.stem} {r[1]}: {r[2]} → {r[3]}" for r in rows if r[0] == "⛔"]
+    if stop:
+        sys.exit("⛔ 법률 점검에서 멈춤 (고친 뒤 다시 빌드, AGENTS.md 14절)\n" + "\n".join(stop))
+
+
 def main():
     global _OUT
     preview = "--preview" in sys.argv
     if not preview and "--force" not in sys.argv:
         similarity_gate()
+    if not preview:
+        legal_gate()
     out = _OUT = ROOT / ("preview" if preview else "docs")
     if out.exists():
         for sub in ("posts", "category"):
