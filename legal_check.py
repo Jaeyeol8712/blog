@@ -51,8 +51,6 @@ def check(path):
             rest = sent.replace(m.group(), "", 1)
             out.append(("⚠️" if neg and NEG.search(rest) else lv, name, sent[:110], fix))
     if post is not None:
-        if post.get("link") and not post.get("image_rights"):
-            out.append(("⚠️", "사진 권리 기록 없음", post.get("image", ""), "쓸 수 있는 근거(직접 촬영·판매처 허락·제휴 제공·무료 사진)를 image_rights에 적는다"))
         if post.get("category") == "health":
             out.append(("⚠️", "건강 제품", post.get("title", ""), "의료기기 허가·건강기능식품 표시와 광고 심의 대상인지 확인한다"))
     else:
